@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>お問い合わせ | GigTix</title>
-  <meta name="description" content="GigTixへのお問い合わせはこちら。ツールのご質問・ライブ運営サポートのご相談・ライブハウス仲介のご依頼など、お気軽にご連絡ください。">
+  <meta name="description" content="GigTixへのお問い合わせはこちら。KeyDeck・歌詞スライド変換ツールのご質問や不具合報告、機能のご要望などお気軽にご連絡ください。">
   <link rel="canonical" href="https://gigtix.jp/contact.html">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+JP:wght@400;500;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -126,36 +126,37 @@
 <div class="page-wrap">
   <div class="page-header">
     <h1>CONTACT</h1>
-    <p class="page-desc">ツールのご質問・ライブ運営サポートのご相談・ライブハウス仲介のご依頼など、お気軽にご連絡ください。</p>
+    <p class="page-desc">KeyDeck・歌詞スライド変換などのツールに関するご質問、不具合報告、機能のご要望などお気軽にご連絡ください。</p>
   </div>
 
   <div class="contact-grid">
 
-    <!-- フォーム -->
+    <!-- フォーム（Netlify Forms + スパム対策ハニーポット） -->
     <div class="form-card">
-      <form id="contactForm" onsubmit="submitForm(event)">
+      <form id="contactForm" name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field" onsubmit="submitForm(event)">
+        <input type="hidden" name="form-name" value="contact">
+        <p style="display:none"><label>入力しないでください：<input name="bot-field"></label></p>
         <div class="form-group">
-          <label>お名前<span class="required">*</span></label>
-          <input type="text" id="name" placeholder="山田 太郎" required>
+          <label for="name">お名前<span class="required">*</span></label>
+          <input type="text" id="name" name="name" placeholder="山田 太郎" required>
         </div>
         <div class="form-group">
-          <label>メールアドレス<span class="required">*</span></label>
-          <input type="email" id="email" placeholder="your@email.com" required>
+          <label for="email">メールアドレス<span class="required">*</span></label>
+          <input type="email" id="email" name="email" placeholder="your@email.com" required>
         </div>
         <div class="form-group">
-          <label>お問い合わせ種別<span class="required">*</span></label>
-          <select id="category" required>
+          <label for="category">お問い合わせ種別<span class="required">*</span></label>
+          <select id="category" name="category" required>
             <option value="">選択してください</option>
-            <option value="tool">歌詞スライドツールについて</option>
-            <option value="ticket">チケット販売について</option>
-            <option value="livehouse">ライブハウス仲介について</option>
-            <option value="support">ライブ運営サポートについて</option>
-            <option value="other">その他</option>
+            <option value="keydeck">KeyDeck（キー変更ツール・Chrome拡張）について</option>
+            <option value="lyrics">歌詞スライド変換ツールについて</option>
+            <option value="bug">不具合報告・機能のご要望</option>
+            <option value="other">その他のお問い合わせ</option>
           </select>
         </div>
         <div class="form-group">
-          <label>メッセージ<span class="required">*</span></label>
-          <textarea id="message" placeholder="お問い合わせ内容をご記入ください。" required></textarea>
+          <label for="message">メッセージ<span class="required">*</span></label>
+          <textarea id="message" name="message" placeholder="お問い合わせ内容をご記入ください。" required></textarea>
         </div>
         <button class="submit-btn" type="submit" id="submitBtn">送信する</button>
         <p class="form-note">
@@ -171,12 +172,11 @@
       <div class="info-card">
         <h3>🎵 こんなご相談もOK</h3>
         <ul class="inquiry-types">
-          <li>ツールの使い方・機能のご要望</li>
-          <li>ライブ・イベントの運営相談</li>
-          <li>ライブハウスとのマッチング希望</li>
-          <li>チケット販売の事前登録</li>
-          <li>広告・掲載のご相談</li>
-          <li>取材・メディア掲載</li>
+          <li>KeyDeck の使い方・不具合報告</li>
+          <li>歌詞スライド変換のご質問</li>
+          <li>新機能・ツールのリクエスト</li>
+          <li>広告・タイアップのご相談</li>
+          <li>その他のお問い合わせ</li>
         </ul>
       </div>
 
@@ -200,40 +200,31 @@
 <footer>© 2025 GigTix — <a href="index.html">トップへ</a> | <a href="privacy.html">プライバシーポリシー</a></footer>
 
 <script>
-// Formspree（無料メールフォームサービス）を使った送信
-// ★公開前にhttps://formspree.io でフォームを作成し、エンドポイントURLを差し替える★
-const FORMSPREE_ENDPOINT = 'https://formspree.io/f/YOUR_FORM_ID';
-
 async function submitForm(e) {
   e.preventDefault();
+  const form = e.target;
   const btn = document.getElementById('submitBtn');
   const status = document.getElementById('formStatus');
   btn.disabled = true;
   btn.textContent = '送信中...';
   status.style.display = 'none';
 
-  const data = {
-    name:     document.getElementById('name').value,
-    email:    document.getElementById('email').value,
-    category: document.getElementById('category').value,
-    message:  document.getElementById('message').value,
-  };
-
   try {
-    const res = await fetch(FORMSPREE_ENDPOINT, {
+    const body = new URLSearchParams(new FormData(form)).toString();
+    const res = await fetch('/', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(data),
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body,
     });
     if (res.ok) {
-      status.textContent = '✅ 送信が完了しました。2〜3営業日以内にご返信いたします。';
+      status.textContent = '送信が完了しました。2〜3営業日以内にご返信いたします。';
       status.className = 'form-status success';
-      document.getElementById('contactForm').reset();
+      form.reset();
     } else {
       throw new Error('送信に失敗しました');
     }
   } catch {
-    status.textContent = '❌ 送信に失敗しました。時間をおいて再度お試しください。';
+    status.textContent = '送信に失敗しました。時間をおいて再度お試しください。';
     status.className = 'form-status error';
   } finally {
     status.style.display = 'block';

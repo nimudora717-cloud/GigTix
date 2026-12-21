@@ -21,9 +21,18 @@
   const getDb = () => Number($('#dbRange').value);
   const getSink = () => $('#sink').value || '';
 
-  function setStatus(htmlOrText, isHtml = false) {
-    if (isHtml) $('#statusBox').innerHTML = htmlOrText;
-    else $('#statusBox').textContent = htmlOrText;
+  function setStatus(text) {
+    $('#statusBox').textContent = text;
+  }
+  function setStatusWithLink(prefix, linkText, href, suffix = '') {
+    const box = $('#statusBox');
+    box.textContent = '';
+    if (prefix) box.append(document.createTextNode(prefix));
+    const a = document.createElement('a');
+    a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.textContent = linkText;
+    box.append(a);
+    if (suffix) box.append(document.createTextNode(suffix));
   }
   function fmtTime(sec) {
     sec = Math.max(0, Math.floor(sec || 0));
@@ -333,11 +342,11 @@
         box.classList.add('hidden');
         const ytUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
         const reason = data.error === 'QUOTA_EXCEEDED'
-          ? '本日の無料検索上限に達しました。'
+          ? '本日の検索回数が上限に達したため、YouTube の URL を直接入力してください。 '
           : data.error === 'API_KEY_NOT_SET'
-          ? 'サイト内検索の API キーが未設定です。'
-          : '検索に失敗しました。';
-        setStatus(`${reason} <a href="${ytUrl}" target="_blank" rel="noopener">YouTube で「${q.replace(/</g, '&lt;')}」を開く →</a>（URL をコピーして上の欄に貼ればすぐ再生できます）`, true);
+          ? 'サイト内検索は現在準備中です。YouTube の URL を直接入力してください。 '
+          : '検索に失敗しました。YouTube の URL を直接入力してください。 ';
+        setStatusWithLink(reason, `YouTube で「${q}」を開く →`, ytUrl);
         return;
       }
       const items = data.items || [];
@@ -366,7 +375,7 @@
       setStatus(`${items.length} 件ヒットしました。再生したい動画をクリックしてください。`);
     } catch {
       const ytUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
-      setStatus(`検索に接続できませんでした。<a href="${ytUrl}" target="_blank" rel="noopener">YouTube で検索する →</a>`, true);
+      setStatusWithLink('検索に接続できませんでした。YouTube の URL を直接入力してください。 ', `YouTube で「${q}」を開く →`, ytUrl);
     }
   }
 

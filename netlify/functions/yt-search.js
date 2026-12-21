@@ -9,15 +9,27 @@ exports.handler = async (event) => {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'public, max-age=3600'
   };
+  const noCacheHeaders = {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store'
+  };
+
+  // Allow requests originating from gigtix.jp (and Netlify preview domains)
+  const origin = event.headers?.origin || event.headers?.Origin || '';
+  const referer = event.headers?.referer || event.headers?.Referer || '';
+  const src = origin || referer;
+  if (src && !/^https:\/\/(www\.)?gigtix\.jp(\/|$)|^https:\/\/[a-z0-9-]+--gigtix\.netlify\.app(\/|$)|^https:\/\/gigtix\.netlify\.app(\/|$)/i.test(src)) {
+    return { statusCode: 403, headers: noCacheHeaders, body: JSON.stringify({ error: 'FORBIDDEN' }) };
+  }
 
   const q = (event.queryStringParameters?.q || '').trim();
   if (!q || q.length > 100) {
-    return { statusCode: 400, headers, body: JSON.stringify({ error: 'INVALID_QUERY' }) };
+    return { statusCode: 400, headers: noCacheHeaders, body: JSON.stringify({ error: 'INVALID_QUERY' }) };
   }
 
   const apiKey = process.env.YOUTUBE_API_KEY;
   if (!apiKey) {
-    return { statusCode: 503, headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify({ error: 'API_KEY_NOT_SET' }) };
+    return { statusCode: 503, headers: noCacheHeaders, body: JSON.stringify({ error: 'API_KEY_NOT_SET' }) };
   }
 
   const key = q.toLowerCase();
@@ -41,9 +53,9 @@ exports.handler = async (event) => {
     if (!res.ok) {
       const reason = data?.error?.errors?.[0]?.reason || '';
       if (res.status === 403 && /quota/i.test(reason)) {
-        return { statusCode: 429, headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify({ error: 'QUOTA_EXCEEDED' }) };
+        return { statusCode: 429, headers: noCacheHeaders, body: JSON.stringify({ error: 'QUOTA_EXCEEDED' }) };
       }
-      return { statusCode: res.status, headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify({ error: 'UPSTREAM_ERROR', detail: data?.error?.message || '' }) };
+      return { statusCode: 502, headers: noCacheHeaders, body: JSON.stringify({ error: 'UPSTREAM_ERROR' }) };
     }
 
     const items = (data.items || [])
@@ -59,7 +71,7 @@ exports.handler = async (event) => {
     cache.set(key, { at: Date.now(), items });
 
     return { statusCode: 200, headers, body: JSON.stringify({ items, cached: false }) };
-  } catch (e) {
-    return { statusCode: 500, headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify({ error: 'FETCH_FAILED' }) };
+  } catch {
+    return { statusCode: 500, headers: noCacheHeaders, body: JSON.stringify({ error: 'FETCH_FAILED' }) };
   }
 };
