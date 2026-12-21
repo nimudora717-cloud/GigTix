@@ -1,5 +1,7 @@
 (() => {
   const $ = s => document.querySelector(s);
+  // Chrome Web Store 公開後、ここにストア URL を貼るだけでボタンが自動で有効化されます
+  const STORE_URL = '';
   const store = {
     get(k, d) { try { const v = localStorage.getItem('kd_' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem('kd_' + k, JSON.stringify(v)); } catch {} }
@@ -31,7 +33,7 @@
   }
 
   function updateEnginePill() {
-    const pill = $('#enginePill'), btn = $('#tabCapBtn');
+    const pill = $('#enginePill'), btn = $('#tabCapBtn'), note = $('#extNote');
     const live = !!tabStream || extActive || isPlaying;
     pill.classList.toggle('live', live);
     if (tabStream) {
@@ -39,19 +41,35 @@
       btn.textContent = '■ キー変更を停止';
       btn.className = 'btn btn-live capture-cta';
     } else if (extActive) {
-      pill.textContent = '● 拡張連携で処理中';
-      btn.textContent = '■ 拡張での処理を停止';
+      pill.textContent = '● キー変更中（拡張連携）';
+      btn.textContent = '■ キー変更を停止';
       btn.className = 'btn btn-live capture-cta';
     } else if (isPlaying) {
       pill.textContent = '● ローカル音源 再生中';
-      btn.textContent = '▶ キー変更を開始（拡張不要）';
+      btn.textContent = '▶ キー変更を開始';
+      btn.className = 'btn btn-primary capture-cta';
+    } else if (extConnected) {
+      pill.textContent = '拡張連携 準備OK';
+      btn.textContent = '▶ キー変更を開始（1クリック）';
       btn.className = 'btn btn-primary capture-cta';
     } else {
-      pill.textContent = extConnected ? '拡張検出済み / 待機中' : 'キー変更 停止中';
-      btn.textContent = '▶ キー変更を開始（拡張不要）';
+      pill.textContent = 'キー変更 停止中';
+      btn.textContent = '▶ 拡張なしで試す（タブ共有）';
       btn.className = 'btn btn-primary capture-cta';
     }
-    btn.classList.toggle('hidden', mode !== 'youtube');
+    const isYt = mode === 'youtube';
+    btn.classList.toggle('hidden', !isYt);
+    if (note) {
+      note.classList.toggle('hidden', !isYt);
+      note.classList.toggle('ready', extConnected);
+      if (extConnected) {
+        note.innerHTML = '<strong>✓ KeyDeck 拡張機能と連携済み</strong><br>共有ダイアログなしで、上のボタンから 1 クリックで開始できます。';
+      } else {
+        const storeHref = STORE_URL || '#howToUse';
+        const storeTarget = STORE_URL ? ' target="_blank" rel="noopener"' : '';
+        note.innerHTML = `<strong>おすすめ：</strong>KeyDeck 拡張機能を入れると、毎回の「タブ共有」なしで <strong>1クリック即動作</strong> します。<br><a href="${storeHref}"${storeTarget}>${STORE_URL ? 'Chrome ウェブストアで追加（無料） →' : 'くわしい使い方・導入方法を見る ↓'}</a>`;
+      }
+    }
     $('#quality').disabled = !!tabStream || extActive;
   }
 
@@ -180,9 +198,31 @@
 
   $('#tabCapBtn').onclick = () => {
     if (tabStream) { stopTabCapture(); setStatus('キー変更を停止しました。'); }
-    else if (extActive) { sendToExt('stop'); }
+    else if (extActive) { sendToExt('stop'); setStatus('キー変更を停止しました。'); }
+    else if (extConnected) { sendToExt('start'); setStatus('拡張機能でキー変更を開始しました！このまま自由にキー調整できます。'); }
     else startTabCapture();
   };
+
+  if ($('#guideTryTabBtn')) {
+    $('#guideTryTabBtn').onclick = () => {
+      document.querySelector('.tab-btn[data-mode="youtube"]')?.click();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      startTabCapture();
+    };
+  }
+  if ($('#guideLocalBtn')) {
+    $('#guideLocalBtn').onclick = () => {
+      document.querySelector('.tab-btn[data-mode="local"]')?.click();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+  }
+  if (STORE_URL && $('#storeLinkBtn')) {
+    $('#storeLinkBtn').href = STORE_URL;
+    $('#storeLinkBtn').target = '_blank';
+    $('#storeLinkBtn').rel = 'noopener';
+    $('#storeLinkBtn').textContent = 'Chrome ウェブストアで追加（無料）';
+    if ($('#storeSubNote')) $('#storeSubNote').textContent = 'Chrome / Edge / Brave 対応';
+  }
 
   // ---- Local File Player ----
   function setBarProgress(fillEl, thumbEl, pct) {
@@ -333,7 +373,9 @@
     pushLocalParams();
     if (extActive) sendToExt('set');
     if (!tabStream && !extActive) {
-      setStatus('動画を読み込みました。右の「キー変更を開始（拡張不要）」を押して共有するとキー変更が有効になります。');
+      setStatus(extConnected
+        ? '動画を読み込みました。右の「▶ キー変更を開始（1クリック）」を押すと即スタートします。'
+        : '動画を読み込みました。右の「▶ 拡張なしで試す（タブ共有）」を押すか、下の手順で拡張機能を追加してください。');
     } else {
       setStatus(`再生準備完了: ${currentYtTitle}`);
     }

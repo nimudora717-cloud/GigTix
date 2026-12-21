@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KeyDeck | YouTube カラオケ キー変更＆出力先切替 — GigTix</title>
-  <meta name="description" content="拡張不要・ブラウザ完結でYouTubeカラオケや手元の音源をリアルタイムにキー変更＆オーディオ出力先切替できる無料ツール。AIドラム分離により大移調でも自然な音質を維持します。">
+  <meta name="description" content="YouTubeカラオケや手元の音源をリアルタイムにキー変更＆オーディオ出力先切替できる無料ツール。AIドラム分離により大移調でも自然な音質を維持。Chrome拡張連携で1クリック動作。">
   <meta property="og:title" content="KeyDeck | YouTube カラオケ キー変更＆出力先切替 — GigTix">
   <meta property="og:url" content="https://gigtix.jp/keydeck">
   <meta property="og:type" content="website">
@@ -210,6 +210,71 @@
       font-size: 12px; color: var(--muted); word-break: break-word;
     }
     .status a { color: var(--accent); }
+    .ext-note {
+      margin-top: -6px; margin-bottom: 14px; padding: 10px 12px;
+      border-radius: 10px; background: #141820; border: 1px solid #263448;
+      font-size: 12px; color: #cbd5e1; line-height: 1.55;
+    }
+    .ext-note strong { color: var(--text); }
+    .ext-note a { color: var(--accent); text-decoration: none; font-weight: 500; }
+    .ext-note a:hover { text-decoration: underline; }
+    .ext-note.ready { background: rgba(34,197,94,0.10); border-color: rgba(34,197,94,0.32); color: #bbf7d0; }
+
+    /* ONBOARDING & GUIDE */
+    .guide-section { margin-top: 28px; }
+    .guide-head {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+      margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .guide-head h2 { font-size: 16px; font-weight: 700; color: var(--text); }
+    .guide-head span { font-size: 12px; color: var(--muted); }
+    .guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .guide-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .guide-card.recommended { border-color: #2e4a6d; background: #151921; }
+    .guide-badge {
+      display: inline-flex; align-items: center; gap: 6px; width: fit-content;
+      font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+      background: var(--surface2); color: var(--muted);
+    }
+    .guide-card.recommended .guide-badge { background: rgba(62,166,255,0.18); color: var(--accent); }
+    .guide-card h3 { font-size: 15px; font-weight: 700; color: var(--text); }
+    .guide-desc { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+    .steps { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+    .steps li { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; color: var(--text); line-height: 1.5; }
+    .step-num {
+      flex: 0 0 22px; height: 22px; border-radius: 50%;
+      background: var(--surface2); color: var(--text);
+      font-size: 12px; font-weight: 700; display: grid; place-items: center; margin-top: 1px;
+    }
+    .guide-card.recommended .step-num { background: var(--accent); color: #0f0f0f; }
+    .steps small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .guide-actions { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 4px; flex-wrap: wrap; }
+    .btn-accent { background: var(--accent); color: #0f0f0f; font-weight: 700; text-decoration: none; }
+    .btn-accent:hover:not(:disabled) { background: #65b8ff; }
+    .guide-safe {
+      margin-top: 12px; padding: 10px 14px; border-radius: 10px;
+      background: var(--surface); border: 1px solid var(--border);
+      font-size: 12px; color: var(--muted); line-height: 1.6;
+    }
+    .guide-safe strong { color: var(--text); }
+
+    /* FAQ */
+    .faq-list { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+    .faq-list details {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 16px;
+    }
+    .faq-list summary {
+      cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text);
+      list-style: none; display: flex; align-items: center; justify-content: space-between;
+    }
+    .faq-list summary::-webkit-details-marker { display: none; }
+    .faq-list summary::after { content: '＋'; color: var(--muted); font-weight: 400; margin-left: 12px; }
+    .faq-list details[open] summary::after { content: '−'; }
+    .faq-list p { font-size: 12.5px; color: var(--muted); margin-top: 8px; line-height: 1.7; }
 
     /* AD & FOOTER */
     .ad-strip {
@@ -228,6 +293,7 @@
     .hidden { display: none !important; }
     @media (max-width: 880px) {
       .grid { grid-template-columns: 1fr; }
+      .guide-grid { grid-template-columns: 1fr; }
       header.topbar { padding: 0 14px; }
     }
   </style>
@@ -308,8 +374,12 @@
     <aside class="panel">
       <div class="ctrl-title">キー・出力先設定</div>
 
-      <!-- Standalone browser tab audio capture button (no extension required) -->
-      <button class="btn btn-primary capture-cta" id="tabCapBtn">▶ キー変更を開始（拡張不要）</button>
+      <!-- Primary start button (automatically uses Extension if installed, otherwise Tab Audio Capture) -->
+      <button class="btn btn-primary capture-cta" id="tabCapBtn">▶ キー変更を開始</button>
+      <div class="ext-note" id="extNote">
+        <strong>おすすめ：</strong>KeyDeck 拡張機能を入れると、毎回「タブを共有」を押さずに <strong>1クリックで即キー変更</strong> できます。<br>
+        <a href="#howToUse">くわしい使い方・導入方法を見る ↓</a>
+      </div>
 
       <div class="key-box">
         <button class="key-step" id="keyDown">−</button>
@@ -359,9 +429,87 @@
       </div>
       <input class="vol" type="range" id="dbRange" min="-18" max="0" value="-3">
 
-      <div class="status" id="statusBox">動画を再生し、「キー変更を開始」→「共有」を押すと拡張なしで動作します（Chrome / Edge / Brave 対応）。</div>
+      <div class="status" id="statusBox">上の検索窓から動画を選び、「▶ キー変更を開始」を押してください。</div>
     </aside>
   </div>
+
+  <!-- HOW TO USE GUIDE -->
+  <section class="guide-section" id="howToUse">
+    <div class="guide-head">
+      <h2>はじめての使い方（2つの方法）</h2>
+      <span>Chrome / Edge / Brave 対応・完全無料</span>
+    </div>
+
+    <div class="guide-grid">
+      <div class="guide-card recommended">
+        <span class="guide-badge">おすすめ・いちばんラク</span>
+        <h3>方法1：KeyDeck 拡張機能を使う（1クリック）</h3>
+        <p class="guide-desc">最初に1回だけ拡張機能を追加しておけば、以降は「タブを共有」画面が出なくなり、ボタンを押すだけで即キー変更できます。</p>
+        <ol class="steps">
+          <li>
+            <span class="step-num">1</span>
+            <div>Chrome ウェブストアから「KeyDeck」を追加<small>※1クリックで導入完了（Chrome / Edge / Brave 共通）</small></div>
+          </li>
+          <li>
+            <span class="step-num">2</span>
+            <div>このページを再読み込み<small>自動で連携され、右上の表示が「拡張連携 準備OK」に変わります</small></div>
+          </li>
+          <li>
+            <span class="step-num">3</span>
+            <div>曲を検索して「▶ キー変更を開始」を押すだけ！<small>全画面表示・出力先の切り替え・セットリスト保存もそのまま使えます</small></div>
+          </li>
+        </ol>
+        <div class="guide-actions">
+          <a class="btn btn-accent" id="storeLinkBtn" href="#howToUse">Chrome ウェブストア（公開準備中）</a>
+          <span style="font-size:11.5px;color:var(--muted)" id="storeSubNote">公開後ここから1クリックで追加できます</span>
+        </div>
+      </div>
+
+      <div class="guide-card">
+        <span class="guide-badge">今すぐお試し・インストール不要</span>
+        <h3>方法2：拡張機能なしで使う（タブ共有）</h3>
+        <p class="guide-desc">拡張機能を入れずに今すぐ試したい方向けの方法です。ブラウザの仕様上、開始時だけ音声取得の許可画面が表示されます。</p>
+        <ol class="steps">
+          <li>
+            <span class="step-num">1</span>
+            <div>右の「▶ 拡張なしで試す（タブ共有）」をクリック</div>
+          </li>
+          <li>
+            <span class="step-num">2</span>
+            <div>出てきた画面で <strong>「このタブ（gigtix.jp）」</strong> を選ぶ</div>
+          </li>
+          <li>
+            <span class="step-num">3</span>
+            <div><strong>「タブの音声も共有する」がオン</strong>のまま <strong>「共有」</strong> を押す<small>元の音は自動ミュートされ、キー変更後の音だけが鳴ります</small></div>
+          </li>
+        </ol>
+        <div class="guide-actions">
+          <button class="btn" id="guideTryTabBtn">このまま拡張なしで試す</button>
+          <button class="btn" id="guideLocalBtn">手元の MP3 / WAV を使う</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="guide-safe">
+      <strong>プライバシーについて：</strong>
+      音声のキー変更処理はすべてお使いのパソコンのブラウザ内（オフラインDSP）で完結します。画面の録画や音声データのサーバー送信は一切行われません。
+    </div>
+
+    <div class="faq-list">
+      <details>
+        <summary>なぜ「拡張機能」や「タブの共有」が必要なのですか？</summary>
+        <p>YouTube 埋め込み動画は外部サイト（youtube.com）の枠内で再生されるため、ブラウザのセキュリティ仕様上、Webページ単体では音声データを直接加工できません。そのため、快適に使うには拡張機能、拡張なしで試す場合はブラウザ公式の「タブ音声共有」を使用します。手元の MP3 / WAV ファイルを使う場合は、どちらも不要でそのまま動作します。</p>
+      </details>
+      <details>
+        <summary>歌配信（OBS）やボイスチャット向けに「出力先」を分ける方法は？</summary>
+        <p>Voicemeeter や VB-Cable などの仮想オーディオデバイスを導入した状態で、右パネルの「出力デバイス名を取得（初回許可）」を1回だけクリックしてください。その後「出力先」プルダウンから仮想ケーブルを選ぶと、このタブのカラオケ音だけを別系統に出力できます。</p>
+      </details>
+      <details>
+        <summary>おすすめの音質・分離モードの設定は？</summary>
+        <p>基本は初期設定の<strong>「先読み AI（高音質）」＋「AI 分離 β・合成」</strong>がおすすめです。ドラム（キック・スネア・シンバル）の音程崩れを抑えつつ、±5〜6などの大きな移調でも自然な伴奏を維持します。発声のタイミング合わせで遅延を最小にしたい場合は「低遅延 v0.5」に切り替えてください。</p>
+      </details>
+    </div>
+  </section>
 
   <div class="ad-strip">
     <span class="ad-label">AD</span>
