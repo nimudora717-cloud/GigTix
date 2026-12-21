@@ -16,15 +16,15 @@
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+JP:wght@400;500;700;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      --black: #080808;
-      --white: #f5f5f0;
-      --amber: #f5a623;
-      --amber2: #e8920f;
-      --red: #e83030;
-      --surface: #111111;
-      --border: #222222;
-      --muted: #666666;
-      --text: #e8e8e0;
+      --black: #0f0f0f;
+      --white: #f1f1f1;
+      --amber: #3ea6ff;
+      --amber2: #2563eb;
+      --red: #ff0000;
+      --surface: #161616;
+      --border: #2a2a2a;
+      --muted: #9ca3af;
+      --text: #f1f1f1;
     }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
@@ -39,32 +39,32 @@
     nav {
       position: fixed; top: 0; left: 0; right: 0; z-index: 100;
       display: flex; align-items: center; gap: 0;
-      padding: 0 40px; height: 60px;
-      background: rgba(8,8,8,0.92); backdrop-filter: blur(12px);
+      padding: 0 32px; height: 56px;
+      background: rgba(15,15,15,0.95); backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
     }
     .nav-logo {
       font-family: 'Bebas Neue', sans-serif;
-      font-size: 28px; letter-spacing: 2px;
-      color: var(--amber); text-decoration: none;
+      font-size: 26px; letter-spacing: 2px;
+      color: var(--white); text-decoration: none;
       margin-right: auto;
     }
-    .nav-logo span { color: var(--white); }
-    .nav-links { display: flex; gap: 32px; align-items: center; }
+    .nav-logo span { color: var(--amber); }
+    .nav-links { display: flex; gap: 28px; align-items: center; }
     .nav-links a {
       font-size: 13px; font-weight: 500; color: var(--muted);
-      text-decoration: none; letter-spacing: 0.5px;
+      text-decoration: none; letter-spacing: 0.3px;
       transition: color 0.15s;
     }
     .nav-links a:hover { color: var(--white); }
     .nav-cta {
-      margin-left: 24px; padding: 8px 20px;
-      background: var(--amber); color: #000;
+      margin-left: 24px; padding: 8px 18px;
+      background: var(--white); color: #0f0f0f;
       font-weight: 700; font-size: 13px;
-      border-radius: 6px; text-decoration: none;
+      border-radius: 20px; text-decoration: none;
       transition: background 0.15s;
     }
-    .nav-cta:hover { background: var(--amber2); }
+    .nav-cta:hover { background: #dcdcdc; }
 
     /* ── HERO ── */
     .hero {
@@ -78,14 +78,14 @@
       content: '';
       position: absolute; inset: 0;
       background:
-        radial-gradient(ellipse 80% 50% at 50% 0%, rgba(245,166,35,0.12) 0%, transparent 70%),
-        radial-gradient(ellipse 40% 40% at 80% 80%, rgba(232,48,48,0.07) 0%, transparent 60%);
+        radial-gradient(ellipse 80% 50% at 50% 0%, rgba(62,166,255,0.10) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 40% at 80% 80%, rgba(255,0,0,0.05) 0%, transparent 60%);
     }
     .hero-tag {
       display: inline-flex; align-items: center; gap: 8px;
       padding: 6px 16px; margin-bottom: 32px;
-      background: rgba(245,166,35,0.1);
-      border: 1px solid rgba(245,166,35,0.3);
+      background: rgba(62,166,255,0.1);
+      border: 1px solid rgba(62,166,255,0.28);
       border-radius: 100px; font-size: 12px; font-weight: 600;
       color: var(--amber); letter-spacing: 1px; text-transform: uppercase;
       position: relative;
@@ -121,19 +121,19 @@
       justify-content: center; position: relative;
     }
     .btn-primary {
-      padding: 16px 36px; background: var(--amber); color: #000;
-      font-weight: 700; font-size: 15px; border-radius: 8px;
+      padding: 15px 32px; background: var(--white); color: #0f0f0f;
+      font-weight: 700; font-size: 15px; border-radius: 28px;
       text-decoration: none; transition: all 0.2s;
       display: inline-flex; align-items: center; gap: 8px;
     }
-    .btn-primary:hover { background: var(--amber2); transform: translateY(-2px); box-shadow: 0 8px 32px rgba(245,166,35,0.35); }
+    .btn-primary:hover { background: #dcdcdc; transform: translateY(-1px); }
     .btn-ghost {
-      padding: 16px 36px; background: transparent;
+      padding: 15px 32px; background: #272727;
       border: 1px solid var(--border); color: var(--text);
-      font-weight: 600; font-size: 15px; border-radius: 8px;
+      font-weight: 600; font-size: 15px; border-radius: 28px;
       text-decoration: none; transition: all 0.2s;
     }
-    .btn-ghost:hover { border-color: var(--muted); transform: translateY(-2px); }
+    .btn-ghost:hover { background: #383838; transform: translateY(-1px); }
 
     /* scroll indicator */
     .scroll-hint {
@@ -211,8 +211,8 @@
     .service-card:hover { background: #141414; }
     .service-icon {
       width: 52px; height: 52px; border-radius: 14px;
-      background: rgba(245,166,35,0.1);
-      border: 1px solid rgba(245,166,35,0.2);
+      background: rgba(62,166,255,0.1);
+      border: 1px solid rgba(62,166,255,0.2);
       display: flex; align-items: center; justify-content: center;
       font-size: 24px;
     }
@@ -226,7 +226,7 @@
       display: inline-flex; align-items: center;
       padding: 4px 12px; border-radius: 100px; font-size: 11px; font-weight: 700;
     }
-    .badge-live { background: rgba(245,166,35,0.15); color: var(--amber); }
+    .badge-live { background: rgba(62,166,255,0.15); color: var(--amber); }
     .badge-coming { background: rgba(255,255,255,0.05); color: var(--muted); }
 
     /* ── TOOL HIGHLIGHT ── */
@@ -254,7 +254,7 @@
     }
     .tool-features li::before {
       content: '✓'; width: 20px; height: 20px;
-      background: rgba(245,166,35,0.15); color: var(--amber);
+      background: rgba(62,166,255,0.15); color: var(--amber);
       border-radius: 50%; display: grid; place-items: center;
       font-size: 11px; font-weight: 700; flex-shrink: 0;
     }
@@ -369,7 +369,7 @@
       text-transform: uppercase; color: var(--muted); margin-bottom: 14px;
     }
     .footer-col a {
-      display: block; font-size: 14px; color: #555;
+      display: block; font-size: 14px; color: var(--muted);
       text-decoration: none; margin-bottom: 8px;
       transition: color 0.15s;
     }
@@ -579,7 +579,7 @@
     <h2 class="section-title fade-up">近日公開予定</h2>
     <p class="section-desc fade-up" style="margin:0 auto">チケット販売・ライブハウス仲介など、さらに便利な機能を順次リリース予定です。</p>
     <div class="coming-grid fade-up">
-      <div class="coming-chip"><div class="chip-dot" style="background:#f5a623"></div>チケット販売システム</div>
+      <div class="coming-chip"><div class="chip-dot" style="background:#3ea6ff"></div>チケット販売システム</div>
       <div class="coming-chip"><div class="chip-dot"></div>ライブハウスマッチング</div>
       <div class="coming-chip"><div class="chip-dot"></div>セットリスト管理</div>
       <div class="coming-chip"><div class="chip-dot"></div>ライブ収支計算ツール</div>
