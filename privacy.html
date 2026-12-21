@@ -43,7 +43,7 @@
 
 <div class="page-wrap">
   <h1>PRIVACY POLICY</h1>
-  <p class="updated">最終更新日：2025年3月22日</p>
+  <p class="updated">最終更新日：2026年12月22日</p>
 
   <p>GigTix（以下「当サービス」）は、ユーザーのプライバシーを尊重し、個人情報の保護に努めます。本プライバシーポリシーは、当サービスにおける個人情報の取り扱いについて説明するものです。</p>
 
@@ -60,6 +60,15 @@
     <li>Google AdSenseによる広告配信のためのCookie情報</li>
   </ul>
   <p>なお、歌詞スライド変換ツールに入力された歌詞データはすべてお客様のブラウザ上でのみ処理され、当サービスのサーバーには送信・保存されません。</p>
+
+  <h2>2-2. KeyDeck（Chrome 拡張機能・Web ツール）におけるデータの取り扱い</h2>
+  <p>当サービスが提供する Chrome 拡張機能「KeyDeck」および Web 版 KeyDeck では、以下のポリシーを厳守します。</p>
+  <ul>
+    <li><strong>音声データの非収集・ローカル処理：</strong>タブから取得した音声ストリームは、お客様のブラウザ内（Web Audio API / AudioWorklet）でのみリアルタイムにキー変更・出力先切替処理を行います。音声の録音、保存、および外部サーバーへの送信は一切行いません。</li>
+    <li><strong>設定情報のローカル保存：</strong>キー設定値、音量、品質・分離モード、選択したオーディオ出力デバイス ID、セットリストは、お客様のブラウザ内（<code>chrome.storage.local</code> / <code>localStorage</code>）にのみ保存され、外部へ送信されません。</li>
+    <li><strong>個人データの非収集・非販売：</strong>KeyDeck 拡張機能は、閲覧履歴、認証情報、個人情報、その他いかなるユーザーデータも収集・追跡・第三者提供・販売を行いません。</li>
+    <li><strong>最小権限の原則：</strong><code>tabCapture</code>・<code>activeTab</code>・<code>offscreen</code>・<code>storage</code> 権限は、ユーザーが明示的に開始操作を行ったタブのリアルタイム音声加工および設定保存のみに使用します。</li>
+  </ul>
 
   <h2>3. 情報の利用目的</h2>
   <ul>
