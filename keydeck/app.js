@@ -5,7 +5,12 @@
     set(k, v) { try { localStorage.setItem('kd_' + k, JSON.stringify(v)); } catch {} }
   };
 
-  let mode = 'local'; // 'local' | 'youtube'
+  const ICON_PLAY = '<path d="M8 5v14l11-7z"/>';
+  const ICON_PAUSE = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+  const ICON_FS = '<path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>';
+  const ICON_EXIT_FS = '<path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/>';
+
+  let mode = 'youtube';
   let key = 0;
   let currentTrackKey = '';
   let ctx = null, workletNode = null, sourceNode = null, audioBuffer = null;
@@ -24,9 +29,7 @@
   }
 
   function drawControls() {
-    const kTxt = (key > 0 ? '+' : '') + key;
-    $('#keyOut').textContent = kTxt;
-    if ($('#ytFsKey')) $('#ytFsKey').textContent = kTxt;
+    $('#keyOut').textContent = (key > 0 ? '+' : '') + key;
     $('#dbOut').textContent = getDb() + ' dB';
     $('#keyDown').disabled = key <= -12;
     $('#keyUp').disabled = key >= 12;
@@ -34,7 +37,7 @@
     $('#delayHint').textContent = `内部遅延 約${Math.round((getHq() ? 9088 : 4096) * 1000 / rate)}ms（${(rate / 1000).toFixed(1)} kHz時）`;
   }
 
-  // ---- Audio Output Devices (OkeSend integration) ----
+  // ---- Output Device Selection ----
   async function loadSinks(selected) {
     const sel = $('#sink'), permBtn = $('#permBtn');
     if (!navigator.mediaDevices?.enumerateDevices) { permBtn.classList.add('hidden'); return; }
@@ -47,8 +50,7 @@
         o.value = d.deviceId; o.textContent = d.label; sel.append(o);
       }
       permBtn.classList.toggle('hidden', list.length > 0);
-      if (selected && list.some(d => d.deviceId === selected)) sel.value = selected;
-      else sel.value = '';
+      sel.value = selected && list.some(d => d.deviceId === selected) ? selected : '';
     } catch {
       permBtn.classList.remove('hidden');
     }
@@ -59,9 +61,9 @@
       const s = await navigator.mediaDevices.getUserMedia({ audio: true });
       s.getTracks().forEach(t => t.stop());
       await loadSinks(store.get('sink', ''));
-      setStatus('出力デバイス一覧を取得しました。右の「出力先デバイス」から選択できます。');
+      setStatus('出力デバイス一覧を取得しました。');
     } catch (e) {
-      setStatus('出力デバイス名の取得許可が得られませんでした: ' + e.message);
+      setStatus('許可が得られませんでした: ' + e.message);
     }
   };
 
@@ -93,12 +95,13 @@
 
   async function applyLocalSink() {
     if (!ctx || typeof ctx.setSinkId !== 'function') return;
-    try {
-      await ctx.setSinkId(getSink());
-      setStatus('出力先を切り替えました: ' + ($('#sink').selectedOptions[0]?.textContent || '既定の出力'));
-    } catch (e) {
-      setStatus('出力先の切り替えに失敗しました: ' + e.message);
-    }
+    try { await ctx.setSinkId(getSink()); } catch {}
+  }
+
+  function setBarProgress(fillEl, thumbEl, pct) {
+    const p = Math.max(0, Math.min(100, pct));
+    fillEl.style.width = p + '%';
+    thumbEl.style.left = p + '%';
   }
 
   function stopPlayback(resetPos) {
@@ -141,7 +144,9 @@
     if (!audioBuffer) return;
     const dur = audioBuffer.duration || 1;
     const cur = isPlaying && ctx ? (ctx.currentTime - startAt) % dur : offsetSec;
-    $('#seekBar').value = Math.round((cur / dur) * 1000);
+    const pct = (cur / dur) * 100;
+    $('#seekBar').value = Math.round(pct * 10);
+    setBarProgress($('#localFill'), $('#localThumb'), pct);
     $('#timeLabel').textContent = `${fmtTime(cur)} / ${fmtTime(dur)}`;
   }
 
@@ -153,27 +158,22 @@
   async function loadAudioFile(file) {
     if (!file) return;
     stopPlayback(true);
-    setStatus(`デコード中: ${file.name} ...`);
+    setStatus(`読み込み中: ${file.name}`);
     try {
       await ensureEngine();
-      const ab = await file.arrayBuffer();
-      audioBuffer = await ctx.decodeAudioData(ab);
+      audioBuffer = await ctx.decodeAudioData(await file.arrayBuffer());
       currentTrackKey = 'file:' + file.name;
       key = store.get('key_' + currentTrackKey, 0);
-      drawControls();
-      pushLocalParams();
+      drawControls(); pushLocalParams();
       $('#trackName').textContent = `${file.name}（${fmtTime(audioBuffer.duration)}）`;
-      $('#playBtn').disabled = false;
-      $('#stopBtn').disabled = false;
-      $('#seekBar').disabled = false;
+      $('#playBtn').disabled = false; $('#stopBtn').disabled = false; $('#seekBar').disabled = false;
       updateSeekUI();
-      setStatus(`読み込み完了（${(ctx.sampleRate / 1000).toFixed(1)} kHz）：再生ボタンでリアルタイムキー変更を開始できます。`);
+      setStatus(`準備完了（${(ctx.sampleRate / 1000).toFixed(1)} kHz）`);
     } catch (e) {
-      setStatus('音声の読み込みに失敗しました: ' + e.message);
+      setStatus('読み込み失敗: ' + e.message);
     }
   }
 
-  // Dropzone events
   const dz = $('#dropzone'), fi = $('#fileInput');
   dz.onclick = () => fi.click();
   fi.onchange = () => loadAudioFile(fi.files[0]);
@@ -191,7 +191,15 @@
     else updateSeekUI();
   };
 
-  // ---- YouTube + KeyDeck13 Extension Bridge ----
+  // ---- YouTube Player (YouTube-like clean UI) ----
+  let ytPlayer = null, ytReady = !!(window.YT && window.YT.Player), ytPendingId = '', ytPlaying = false;
+  let ytTimer = 0, ytHideTimer = 0;
+
+  window.onYouTubeIframeAPIReady = () => {
+    ytReady = true;
+    if (ytPendingId) mountYtPlayer(ytPendingId);
+  };
+
   function extractYtId(input) {
     const s = (input || '').trim();
     if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
@@ -205,17 +213,13 @@
     return '';
   }
 
-  let ytPlayer = null, ytReady = !!(window.YT && window.YT.Player), ytPendingId = '', ytTimer = 0, ytIdleTimer = 0;
-
-  window.onYouTubeIframeAPIReady = () => {
-    ytReady = true;
-    if (ytPendingId) mountYtPlayer(ytPendingId);
-  };
-
-  function setYtPlayLabel(playing) {
-    const t = playing ? '❚❚ 一時停止' : '▶ 再生';
-    $('#ytPlayBtn').textContent = t;
-    $('#ytFsPlay').textContent = t;
+  function scheduleHideChrome() {
+    const wrap = $('#ytWrap');
+    wrap.classList.remove('hide-ui');
+    clearTimeout(ytHideTimer);
+    if (ytPlaying) {
+      ytHideTimer = setTimeout(() => wrap.classList.add('hide-ui'), 2000);
+    }
   }
 
   function startYtPoll() {
@@ -225,21 +229,16 @@
       const dur = ytPlayer.getDuration() || 0;
       const cur = ytPlayer.getCurrentTime() || 0;
       if (dur > 0) {
-        const val = Math.round((cur / dur) * 1000);
-        $('#ytSeek').value = val;
-        $('#ytFsSeek').value = val;
-        const txt = `${fmtTime(cur)} / ${fmtTime(dur)}`;
-        $('#ytTime').textContent = txt;
-        $('#ytFsTime').textContent = txt;
+        const pct = (cur / dur) * 100;
+        $('#ytSeek').value = Math.round(pct * 10);
+        setBarProgress($('#ytFill'), $('#ytThumb'), pct);
+        $('#ytTime').textContent = `${fmtTime(cur)} / ${fmtTime(dur)}`;
       }
-    }, 250);
+    }, 200);
   }
 
   function mountYtPlayer(id) {
-    if (!ytReady || !window.YT?.Player) {
-      ytPendingId = id;
-      return;
-    }
+    if (!ytReady || !window.YT?.Player) { ytPendingId = id; return; }
     ytPendingId = '';
     if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
       ytPlayer.loadVideoById(id);
@@ -247,9 +246,7 @@
     }
     $('#ytPlayerMount').innerHTML = '<div id="ytInner"></div>';
     ytPlayer = new YT.Player('ytInner', {
-      videoId: id,
-      width: '100%',
-      height: '100%',
+      videoId: id, width: '100%', height: '100%',
       playerVars: { controls: 0, rel: 0, modestbranding: 1, iv_load_policy: 3, playsinline: 1, fs: 0, disablekb: 1 },
       events: {
         onReady: () => {
@@ -259,7 +256,9 @@
           startYtPoll();
         },
         onStateChange: ev => {
-          setYtPlayLabel(ev.data === YT.PlayerState.PLAYING);
+          ytPlaying = ev.data === YT.PlayerState.PLAYING;
+          $('#ytPlayIcon').innerHTML = ytPlaying ? ICON_PAUSE : ICON_PLAY;
+          scheduleHideChrome();
         }
       }
     });
@@ -271,50 +270,47 @@
     else ytPlayer.playVideo();
   }
 
-  function seekYt(val) {
+  function toggleFullscreen() {
+    const wrap = $('#ytWrap');
+    if (document.fullscreenElement === wrap) document.exitFullscreen?.().catch(() => {});
+    else wrap.requestFullscreen?.().catch(() => {});
+  }
+
+  $('#ytPlayBtn').onclick = () => { scheduleHideChrome(); toggleYtPlay(); };
+  $('#ytShield').onclick = () => { scheduleHideChrome(); toggleYtPlay(); };
+  $('#ytShield').ondblclick = toggleFullscreen;
+  $('#ytFsBtn').onclick = toggleFullscreen;
+  $('#ytSeek').oninput = () => {
+    scheduleHideChrome();
     if (!ytPlayer || typeof ytPlayer.getDuration !== 'function') return;
     const dur = ytPlayer.getDuration() || 0;
-    if (dur > 0) ytPlayer.seekTo((Number(val) / 1000) * dur, true);
-  }
-
-  function wakeFsBar() {
-    const wrap = $('#ytWrap');
-    wrap.classList.remove('idle');
-    clearTimeout(ytIdleTimer);
-    if (document.fullscreenElement === wrap) {
-      ytIdleTimer = setTimeout(() => wrap.classList.add('idle'), 2000);
-    }
-  }
-
-  $('#ytPlayBtn').onclick = toggleYtPlay;
-  $('#ytFsPlay').onclick = toggleYtPlay;
-  $('#ytShield').onclick = () => { wakeFsBar(); toggleYtPlay(); };
-  $('#ytSeek').oninput = () => seekYt($('#ytSeek').value);
-  $('#ytFsSeek').oninput = () => { wakeFsBar(); seekYt($('#ytFsSeek').value); };
-  $('#ytFsDown').onclick = () => { wakeFsBar(); onParamChange(key - 1); };
-  $('#ytFsUp').onclick = () => { wakeFsBar(); onParamChange(key + 1); };
-  $('#ytFsBtn').onclick = () => $('#ytWrap').requestFullscreen?.().catch(() => {});
-  $('#ytFsExit').onclick = () => document.exitFullscreen?.().catch(() => {});
-  $('#ytWrap').addEventListener('mousemove', wakeFsBar);
-  document.addEventListener('fullscreenchange', wakeFsBar);
+    const pct = Number($('#ytSeek').value) / 10;
+    setBarProgress($('#ytFill'), $('#ytThumb'), pct);
+    if (dur > 0) ytPlayer.seekTo((pct / 100) * dur, true);
+  };
+  $('#ytWrap').addEventListener('mousemove', scheduleHideChrome);
+  $('#ytWrap').addEventListener('mouseleave', () => { if (ytPlaying) $('#ytWrap').classList.add('hide-ui'); });
+  document.addEventListener('fullscreenchange', () => {
+    const isFs = document.fullscreenElement === $('#ytWrap');
+    $('#ytFsIcon').innerHTML = isFs ? ICON_EXIT_FS : ICON_FS;
+    scheduleHideChrome();
+  });
 
   function loadYoutubeVideo(urlOrId, savedKey) {
     const id = extractYtId(urlOrId);
-    if (!id) { setStatus('有効な YouTube URL または動画 ID を入力してください。'); return; }
+    if (!id) { setStatus('有効な YouTube URL を入力してください。'); return; }
     currentTrackKey = 'yt:' + id;
     mountYtPlayer(id);
-    if (typeof savedKey === 'number') key = savedKey;
-    else key = store.get('key_' + currentTrackKey, 0);
+    key = typeof savedKey === 'number' ? savedKey : store.get('key_' + currentTrackKey, 0);
     drawControls();
     sendToExt('set');
-    setStatus(`YouTube 動画を読み込みました（ID: ${id}）。「📺 配信用全画面」でシークバー無しのクリーン全画面表示ができます。`);
+    setStatus('読み込みました。画面クリックで再生/一時停止、右下のアイコンで全画面になります。');
   }
 
   function renderSetlist() {
-    const list = store.get('setlist', []);
-    const box = $('#setlist');
+    const list = store.get('setlist', []), box = $('#setlist');
     if (!list.length) {
-      box.innerHTML = '<div style="font-size:12px;color:var(--muted)">まだ曲が登録されていません。URL を入れて「＋ リスト保存」で登録できます。</div>';
+      box.innerHTML = '<div style="font-size:12px;color:var(--muted)">URL を入れて「＋ 保存」すると曲ごとのキーを記憶できます。</div>';
       return;
     }
     box.innerHTML = '';
@@ -324,18 +320,17 @@
       row.innerHTML = `<span class="title"></span><span class="set-key">${item.key > 0 ? '+' : ''}${item.key}</span><button class="set-del" title="削除">×</button>`;
       row.querySelector('.title').textContent = item.title;
       row.querySelector('.title').onclick = () => { $('#ytUrl').value = item.url; loadYoutubeVideo(item.url, item.key); };
-      row.querySelector('.set-del').onclick = () => {
-        list.splice(idx, 1); store.set('setlist', list); renderSetlist();
-      };
+      row.querySelector('.set-del').onclick = () => { list.splice(idx, 1); store.set('setlist', list); renderSetlist(); };
       box.append(row);
     });
   }
 
   $('#ytLoad').onclick = () => loadYoutubeVideo($('#ytUrl').value);
+  $('#ytUrl').addEventListener('keydown', e => { if (e.key === 'Enter') loadYoutubeVideo($('#ytUrl').value); });
   $('#ytAdd').onclick = () => {
     const url = $('#ytUrl').value.trim(), id = extractYtId(url);
     if (!id) { setStatus('保存する YouTube URL を入力してください。'); return; }
-    const title = prompt('セットリストに表示する曲名を入力してください', 'YouTube ' + id);
+    const title = prompt('セットリストに表示する曲名', 'YouTube ' + id);
     if (!title) return;
     const list = store.get('setlist', []);
     list.push({ title, url, id, key });
@@ -343,6 +338,7 @@
     renderSetlist();
   };
 
+  // ---- Automatic Extension Bridge ----
   function sendToExt(type) {
     window.postMessage({
       source: 'keydeck-page', type, key, db: getDb(), hq: getHq(), protect: getProtect(), sinkId: getSink()
@@ -352,33 +348,28 @@
   function updateExtUI(res) {
     extConnected = true;
     const active = res && res.tab !== null && res.tab !== undefined;
-    $('#extBadge').textContent = active ? '✓ 拡張連携・処理中' : '✓ 拡張 自動接続済み';
+    const badge = $('#extBadge');
+    badge.classList.add('ok');
+    badge.textContent = active ? '● 拡張連携中' : '● 拡張接続済み';
     $('#extTitle').textContent = active
-      ? '✓ KeyDeck 拡張と連携して音声処理中です'
-      : '✓ KeyDeck 拡張を自動検出しました（あと 1 ステップ）';
+      ? 'KeyDeck 拡張と連携して音声処理中です'
+      : 'KeyDeck 拡張を自動検出しました';
     $('#extDesc').textContent = active
-      ? '右のコントロールパネル（キー変更・分離モード・音量・出力先）とセットリストからリアルタイムに操作できます。'
-      : '右上のブラウザツールバーにある KeyDeck 拡張アイコンを開き「このタブで開始」を 1 回押すと、この画面からそのまま操作できます。';
+      ? '右のパネルからキー・音量・出力先をリアルタイムに操作できます。'
+      : 'ツールバーの KeyDeck 拡張アイコンから「このタブで開始」を 1 回押すと音声に反映されます。';
   }
 
   window.addEventListener('message', e => {
     if (e.source !== window || !e.data || e.data.source !== 'keydeck-ext') return;
-    if (e.data.type === 'ready') {
-      updateExtUI(null);
-      sendToExt('status');
-    } else if (e.data.type === 'reply') {
-      updateExtUI(e.data.res);
-    }
+    if (e.data.type === 'ready') { updateExtUI(null); sendToExt('status'); }
+    else if (e.data.type === 'reply') updateExtUI(e.data.res);
   });
 
   // ---- Shared Controls ----
   function onParamChange(newKey) {
     key = Math.max(-12, Math.min(12, newKey));
     if (currentTrackKey) store.set('key_' + currentTrackKey, key);
-    store.set('db', getDb());
-    store.set('protect', getProtect());
-    store.set('hq', getHq());
-    store.set('sink', getSink());
+    store.set('db', getDb()); store.set('protect', getProtect()); store.set('hq', getHq()); store.set('sink', getSink());
     drawControls();
     pushLocalParams();
     if (mode === 'youtube' && extConnected) sendToExt('set');
@@ -396,18 +387,13 @@
     onParamChange(key);
     if (wasPlaying) await startPlayback();
   };
-  $('#sink').onchange = async () => {
-    onParamChange(key);
-    await applyLocalSink();
-  };
+  $('#sink').onchange = async () => { onParamChange(key); await applyLocalSink(); };
 
-  // Keyboard shortcuts (Alt + Shift + Up/Down)
   window.addEventListener('keydown', e => {
     if (e.altKey && e.shiftKey && e.key === 'ArrowUp') { e.preventDefault(); onParamChange(key + 1); }
     if (e.altKey && e.shiftKey && e.key === 'ArrowDown') { e.preventDefault(); onParamChange(key - 1); }
   });
 
-  // Tabs
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.onclick = () => {
       mode = btn.dataset.mode;
@@ -418,7 +404,6 @@
     };
   });
 
-  // Init
   $('#dbRange').value = store.get('db', -3);
   $('#protect').value = String(store.get('protect', 2));
   $('#quality').value = store.get('hq', true) ? 'hq' : 'live';
