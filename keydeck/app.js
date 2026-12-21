@@ -24,7 +24,9 @@
   }
 
   function drawControls() {
-    $('#keyOut').textContent = (key > 0 ? '+' : '') + key;
+    const kTxt = (key > 0 ? '+' : '') + key;
+    $('#keyOut').textContent = kTxt;
+    if ($('#ytFsKey')) $('#ytFsKey').textContent = kTxt;
     $('#dbOut').textContent = getDb() + ' dB';
     $('#keyDown').disabled = key <= -12;
     $('#keyUp').disabled = key >= 12;
@@ -203,16 +205,109 @@
     return '';
   }
 
+  let ytPlayer = null, ytReady = !!(window.YT && window.YT.Player), ytPendingId = '', ytTimer = 0, ytIdleTimer = 0;
+
+  window.onYouTubeIframeAPIReady = () => {
+    ytReady = true;
+    if (ytPendingId) mountYtPlayer(ytPendingId);
+  };
+
+  function setYtPlayLabel(playing) {
+    const t = playing ? '❚❚ 一時停止' : '▶ 再生';
+    $('#ytPlayBtn').textContent = t;
+    $('#ytFsPlay').textContent = t;
+  }
+
+  function startYtPoll() {
+    clearInterval(ytTimer);
+    ytTimer = setInterval(() => {
+      if (!ytPlayer || typeof ytPlayer.getDuration !== 'function') return;
+      const dur = ytPlayer.getDuration() || 0;
+      const cur = ytPlayer.getCurrentTime() || 0;
+      if (dur > 0) {
+        const val = Math.round((cur / dur) * 1000);
+        $('#ytSeek').value = val;
+        $('#ytFsSeek').value = val;
+        const txt = `${fmtTime(cur)} / ${fmtTime(dur)}`;
+        $('#ytTime').textContent = txt;
+        $('#ytFsTime').textContent = txt;
+      }
+    }, 250);
+  }
+
+  function mountYtPlayer(id) {
+    if (!ytReady || !window.YT?.Player) {
+      ytPendingId = id;
+      return;
+    }
+    ytPendingId = '';
+    if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
+      ytPlayer.loadVideoById(id);
+      return;
+    }
+    $('#ytPlayerMount').innerHTML = '<div id="ytInner"></div>';
+    ytPlayer = new YT.Player('ytInner', {
+      videoId: id,
+      width: '100%',
+      height: '100%',
+      playerVars: { controls: 0, rel: 0, modestbranding: 1, iv_load_policy: 3, playsinline: 1, fs: 0, disablekb: 1 },
+      events: {
+        onReady: () => {
+          $('#ytPlayBtn').disabled = false;
+          $('#ytSeek').disabled = false;
+          $('#ytFsBtn').disabled = false;
+          startYtPoll();
+        },
+        onStateChange: ev => {
+          setYtPlayLabel(ev.data === YT.PlayerState.PLAYING);
+        }
+      }
+    });
+  }
+
+  function toggleYtPlay() {
+    if (!ytPlayer || typeof ytPlayer.getPlayerState !== 'function') return;
+    if (ytPlayer.getPlayerState() === YT.PlayerState.PLAYING) ytPlayer.pauseVideo();
+    else ytPlayer.playVideo();
+  }
+
+  function seekYt(val) {
+    if (!ytPlayer || typeof ytPlayer.getDuration !== 'function') return;
+    const dur = ytPlayer.getDuration() || 0;
+    if (dur > 0) ytPlayer.seekTo((Number(val) / 1000) * dur, true);
+  }
+
+  function wakeFsBar() {
+    const wrap = $('#ytWrap');
+    wrap.classList.remove('idle');
+    clearTimeout(ytIdleTimer);
+    if (document.fullscreenElement === wrap) {
+      ytIdleTimer = setTimeout(() => wrap.classList.add('idle'), 2000);
+    }
+  }
+
+  $('#ytPlayBtn').onclick = toggleYtPlay;
+  $('#ytFsPlay').onclick = toggleYtPlay;
+  $('#ytShield').onclick = () => { wakeFsBar(); toggleYtPlay(); };
+  $('#ytSeek').oninput = () => seekYt($('#ytSeek').value);
+  $('#ytFsSeek').oninput = () => { wakeFsBar(); seekYt($('#ytFsSeek').value); };
+  $('#ytFsDown').onclick = () => { wakeFsBar(); onParamChange(key - 1); };
+  $('#ytFsUp').onclick = () => { wakeFsBar(); onParamChange(key + 1); };
+  $('#ytFsBtn').onclick = () => $('#ytWrap').requestFullscreen?.().catch(() => {});
+  $('#ytFsExit').onclick = () => document.exitFullscreen?.().catch(() => {});
+  $('#ytWrap').addEventListener('mousemove', wakeFsBar);
+  document.addEventListener('fullscreenchange', wakeFsBar);
+
   function loadYoutubeVideo(urlOrId, savedKey) {
     const id = extractYtId(urlOrId);
     if (!id) { setStatus('有効な YouTube URL または動画 ID を入力してください。'); return; }
     currentTrackKey = 'yt:' + id;
-    $('#ytWrap').innerHTML = `<iframe src="https://www.youtube.com/embed/${id}?rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+    mountYtPlayer(id);
     if (typeof savedKey === 'number') key = savedKey;
     else key = store.get('key_' + currentTrackKey, 0);
     drawControls();
     sendToExt('set');
-    setStatus(`YouTube 動画を読み込みました（ID: ${id}）。KeyDeck 拡張アイコンから「このタブで開始」を押すと音声に適用されます。`);
+    setStatus(`YouTube 動画を読み込みました（ID: ${id}）。「📺 配信用全画面」でシークバー無しのクリーン全画面表示ができます。`);
   }
 
   function renderSetlist() {

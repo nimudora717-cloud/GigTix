@@ -171,10 +171,30 @@
     }
     .yt-frame-wrap {
       width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px;
-      overflow: hidden; border: 1px solid var(--border);
+      overflow: hidden; border: 1px solid var(--border); position: relative;
       display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 13px;
     }
     .yt-frame-wrap iframe { width: 100%; height: 100%; border: 0; }
+    .yt-bar {
+      display: flex; align-items: center; gap: 8px; margin-top: 10px;
+      padding: 8px 10px; border-radius: 10px;
+      background: #0c0c0c; border: 1px solid var(--border);
+    }
+    .yt-bar input[type="range"] { flex: 1; }
+    .yt-fs-overlay {
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: 10;
+      display: none; align-items: center; gap: 10px; padding: 14px 20px;
+      background: linear-gradient(transparent, rgba(0,0,0,0.85));
+      transition: opacity .3s ease;
+    }
+    .yt-frame-wrap:fullscreen { border-radius: 0; border: 0; width: 100vw; height: 100vh; }
+    .yt-frame-wrap:fullscreen .yt-fs-overlay { display: flex; }
+    .yt-frame-wrap:fullscreen.idle { cursor: none; }
+    .yt-frame-wrap:fullscreen.idle .yt-fs-overlay { opacity: 0; pointer-events: none; }
+    .yt-click-shield {
+      position: absolute; inset: 0; z-index: 5; display: none;
+    }
+    .yt-frame-wrap:fullscreen .yt-click-shield { display: block; }
     .ext-box {
       margin-top: 14px; padding: 12px; border-radius: 12px;
       background: rgba(245,166,35,0.06); border: 1px solid rgba(245,166,35,0.22);
@@ -279,7 +299,25 @@
           <button class="btn btn-amber" id="ytLoad">読み込む</button>
           <button class="btn" id="ytAdd">＋ リスト保存</button>
         </div>
-        <div class="yt-frame-wrap" id="ytWrap">YouTube の URL を入力して「読み込む」を押してください</div>
+        <div class="yt-frame-wrap" id="ytWrap">
+          <div id="ytPlayerMount" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center">YouTube の URL を入力して「読み込む」を押してください</div>
+          <div class="yt-click-shield" id="ytShield"></div>
+          <div class="yt-fs-overlay" id="ytFsBar">
+            <button class="btn btn-amber" id="ytFsPlay">▶ 再生</button>
+            <input type="range" id="ytFsSeek" min="0" max="1000" value="0" style="flex:1">
+            <span class="time" id="ytFsTime" style="margin-left:0">0:00 / 0:00</span>
+            <button class="btn" id="ytFsDown">Key −</button>
+            <strong id="ytFsKey" style="color:var(--amber);font-family:Consolas,monospace;min-width:36px;text-align:center">0</strong>
+            <button class="btn" id="ytFsUp">Key ＋</button>
+            <button class="btn" id="ytFsExit">全画面終了</button>
+          </div>
+        </div>
+        <div class="yt-bar">
+          <button class="btn btn-amber" id="ytPlayBtn" disabled>▶ 再生</button>
+          <input type="range" id="ytSeek" min="0" max="1000" value="0" disabled>
+          <span class="time" id="ytTime" style="margin-left:0">0:00 / 0:00</span>
+          <button class="btn" id="ytFsBtn" disabled>📺 配信用全画面</button>
+        </div>
 
         <div class="ext-box" id="extGuide">
           <strong id="extTitle">KeyDeck 拡張機能で YouTube 音声をリアルタイム移調</strong>
@@ -371,6 +409,7 @@
     <a href="/contact.html">お問い合わせ</a>
   </div>
 </footer>
+<script src="https://www.youtube.com/iframe_api"></script>
 <script src="./app.js"></script>
 </body>
 </html>
