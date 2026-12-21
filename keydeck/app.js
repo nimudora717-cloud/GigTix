@@ -13,9 +13,7 @@
   let ctx = null, workletNode = null, workletHq = null;
   // Local file playback state
   let sourceNode = null, audioBuffer = null, isPlaying = false, startAt = 0, offsetSec = 0, rafId = 0;
-  // Extension-free tab capture state (getDisplayMedia)
-  let tabStream = null, tabSource = null;
-  // Optional extension bridge state (still supported transparently if installed)
+  // Chrome Extension bridge state (YouTube mode)
   let extConnected = false, extActive = false;
 
   const getProtect = () => Number($('#protect').value);
@@ -33,44 +31,34 @@
   }
 
   function updateEnginePill() {
-    const pill = $('#enginePill'), btn = $('#tabCapBtn'), note = $('#extNote');
-    const live = !!tabStream || extActive || isPlaying;
+    const pill = $('#enginePill'), stopBtn = $('#extStopBtn'), note = $('#extNote');
+    const live = extActive || isPlaying;
     pill.classList.toggle('live', live);
-    if (tabStream) {
-      pill.textContent = `● キー変更中 (${(ctx?.sampleRate || 48000) / 1000} kHz)`;
-      btn.textContent = '■ キー変更を停止';
-      btn.className = 'btn btn-live capture-cta';
-    } else if (extActive) {
+    if (extActive) {
       pill.textContent = '● キー変更中（拡張連携）';
-      btn.textContent = '■ キー変更を停止';
-      btn.className = 'btn btn-live capture-cta';
     } else if (isPlaying) {
       pill.textContent = '● ローカル音源 再生中';
-      btn.textContent = '▶ キー変更を開始';
-      btn.className = 'btn btn-primary capture-cta';
     } else if (extConnected) {
       pill.textContent = '拡張連携 準備OK';
-      btn.textContent = '▶ キー変更を開始（1クリック）';
-      btn.className = 'btn btn-primary capture-cta';
     } else {
-      pill.textContent = 'キー変更 停止中';
-      btn.textContent = '▶ 拡張なしで試す（タブ共有）';
-      btn.className = 'btn btn-primary capture-cta';
+      pill.textContent = '拡張機能 未検出';
     }
     const isYt = mode === 'youtube';
-    btn.classList.toggle('hidden', !isYt);
+    if (stopBtn) stopBtn.classList.toggle('hidden', !(isYt && extActive));
     if (note) {
       note.classList.toggle('hidden', !isYt);
       note.classList.toggle('ready', extConnected);
-      if (extConnected) {
-        note.innerHTML = '<strong>✓ KeyDeck 拡張機能と連携済み</strong><br>共有ダイアログなしで、上のボタンから 1 クリックで開始できます。';
+      if (extActive) {
+        note.innerHTML = '<strong>● 拡張機能でキー変更中</strong><br>このパネルのキー変更・プリセット・出力先がリアルタイムに反映されます。';
+      } else if (extConnected) {
+        note.innerHTML = '<strong>✓ KeyDeck 拡張機能と連携済み</strong><br>ブラウザ右上の <strong>KeyDeck アイコン →「開始」</strong> を押すとキー変更が始まります。';
       } else {
         const storeHref = STORE_URL || '#howToUse';
         const storeTarget = STORE_URL ? ' target="_blank" rel="noopener"' : '';
-        note.innerHTML = `<strong>おすすめ：</strong>KeyDeck 拡張機能を入れると、毎回の「タブ共有」なしで <strong>1クリック即動作</strong> します。<br><a href="${storeHref}"${storeTarget}>${STORE_URL ? 'Chrome ウェブストアで追加（無料） →' : 'くわしい使い方・導入方法を見る ↓'}</a>`;
+        note.innerHTML = `<strong>YouTube のキー変更には KeyDeck 拡張機能が必要です</strong><br>ブラウザ右上の KeyDeck アイコンから「開始」すると自動連携します。<br><a href="${storeHref}"${storeTarget}>${STORE_URL ? 'Chrome ウェブストアで追加（無料） →' : 'くわしい使い方・導入方法を見る ↓'}</a>`;
       }
     }
-    $('#quality').disabled = !!tabStream || extActive;
+    $('#quality').disabled = extActive;
   }
 
   function drawControls() {
@@ -148,66 +136,11 @@
     }
   }
 
-  // ---- Extension-free Tab Audio Capture (getDisplayMedia + preferCurrentTab + suppressLocalAudioPlayback) ----
-  function stopTabCapture() {
-    if (tabSource) { try { tabSource.disconnect(); } catch {} tabSource = null; }
-    if (tabStream) { tabStream.getTracks().forEach(t => t.stop()); tabStream = null; }
-    updateEnginePill();
-  }
-
-  async function startTabCapture() {
-    if (!navigator.mediaDevices?.getDisplayMedia) {
-      setStatus('お使いのブラウザはタブ音声キャプチャに未対応です。Chrome / Edge / Brave をご利用ください。');
-      return;
-    }
-    try {
-      setStatus('共有ダイアログで「このタブ（gigtix.jp）」を選び、「共有」を押してください…');
-      const stream = await navigator.mediaDevices.getDisplayMedia({
-        video: true,
-        audio: {
-          echoCancellation: false,
-          noiseSuppression: false,
-          autoGainControl: false,
-          suppressLocalAudioPlayback: true
-        },
-        preferCurrentTab: true,
-        selfBrowserSurface: 'include',
-        systemAudio: 'exclude'
-      });
-      const audioTracks = stream.getAudioTracks();
-      if (!audioTracks.length) {
-        stream.getTracks().forEach(t => t.stop());
-        setStatus('音声が取得できませんでした。共有画面で「このタブの音声も共有する」をオンにして再度お試しください。');
-        return;
-      }
-      stopTabCapture();
-      await ensureEngine();
-      if (ctx.state === 'suspended') await ctx.resume();
-      tabStream = stream;
-      tabSource = ctx.createMediaStreamSource(stream);
-      tabSource.connect(workletNode);
-      pushLocalParams();
-      stream.getTracks().forEach(t => { t.onended = () => { if (tabStream === stream) { stopTabCapture(); setStatus('キー変更を停止しました。'); } }; });
-      updateEnginePill();
-      setStatus('キー変更を開始しました！このまま動画を再生・全画面表示して自由に移調できます。');
-    } catch (e) {
-      if (e.name === 'NotAllowedError') setStatus('共有がキャンセルされました。');
-      else setStatus('開始できませんでした: ' + e.message);
-    }
-  }
-
-  $('#tabCapBtn').onclick = () => {
-    if (tabStream) { stopTabCapture(); setStatus('キー変更を停止しました。'); }
-    else if (extActive) { sendToExt('stop'); setStatus('キー変更を停止しました。'); }
-    else if (extConnected) { sendToExt('start'); setStatus('拡張機能でキー変更を開始しました！このまま自由にキー調整できます。'); }
-    else startTabCapture();
-  };
-
-  if ($('#guideTryTabBtn')) {
-    $('#guideTryTabBtn').onclick = () => {
-      document.querySelector('.tab-btn[data-mode="youtube"]')?.click();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      startTabCapture();
+  // ---- Extension Stop Button & Guide Shortcuts ----
+  if ($('#extStopBtn')) {
+    $('#extStopBtn').onclick = () => {
+      sendToExt('stop');
+      setStatus('キー変更を停止しました。');
     };
   }
   if ($('#guideLocalBtn')) {
@@ -372,10 +305,10 @@
     drawControls();
     pushLocalParams();
     if (extActive) sendToExt('set');
-    if (!tabStream && !extActive) {
+    if (!extActive) {
       setStatus(extConnected
-        ? '動画を読み込みました。右の「▶ キー変更を開始（1クリック）」を押すと即スタートします。'
-        : '動画を読み込みました。右の「▶ 拡張なしで試す（タブ共有）」を押すか、下の手順で拡張機能を追加してください。');
+        ? '動画を読み込みました。ブラウザ右上の KeyDeck 拡張アイコン →「開始」を押すとキー変更が有効になります。'
+        : '動画を読み込みました。YouTube のキー変更を行うには、下の手順から KeyDeck 拡張機能を追加してください。');
     } else {
       setStatus(`再生準備完了: ${currentYtTitle}`);
     }
@@ -482,10 +415,17 @@
     if (e.data.type === 'ready') { extConnected = true; sendToExt('status'); updateEnginePill(); }
     else if (e.data.type === 'reply') {
       extConnected = true;
+      const wasActive = extActive;
       extActive = !!(e.data.res && e.data.res.tab !== null && e.data.res.tab !== undefined);
+      if (!wasActive && extActive) {
+        sendToExt('set');
+        setStatus('拡張機能でキー変更を開始しました！このまま自由にキー調整できます。');
+      }
       updateEnginePill();
     }
   });
+  window.addEventListener('focus', () => { if (mode === 'youtube') sendToExt('status'); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && mode === 'youtube') sendToExt('status'); });
 
   // ---- Shared Controls ----
   function onParamChange(newKey) {
@@ -526,7 +466,6 @@
       $('#paneLocal').classList.toggle('hidden', mode !== 'local');
       $('#paneYoutube').classList.toggle('hidden', mode !== 'youtube');
       if (mode === 'youtube') { stopPlayback(false); sendToExt('status'); }
-      else { stopTabCapture(); }
       updateEnginePill();
     };
   });

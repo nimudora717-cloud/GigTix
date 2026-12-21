@@ -374,12 +374,13 @@
     <aside class="panel">
       <div class="ctrl-title">キー・出力先設定</div>
 
-      <!-- Primary start button (automatically uses Extension if installed, otherwise Tab Audio Capture) -->
-      <button class="btn btn-primary capture-cta" id="tabCapBtn">▶ キー変更を開始</button>
+      <!-- Extension status & control panel (YouTube mode) -->
       <div class="ext-note" id="extNote">
-        <strong>おすすめ：</strong>KeyDeck 拡張機能を入れると、毎回「タブを共有」を押さずに <strong>1クリックで即キー変更</strong> できます。<br>
+        <strong>YouTube のキー変更には KeyDeck 拡張機能が必要です</strong><br>
+        ブラウザ右上の KeyDeck アイコンから「開始」を押すと、このパネルと自動連携します。<br>
         <a href="#howToUse">くわしい使い方・導入方法を見る ↓</a>
       </div>
+      <button class="btn btn-live capture-cta hidden" id="extStopBtn">■ キー変更を停止</button>
 
       <div class="key-box">
         <button class="key-step" id="keyDown">−</button>
@@ -429,80 +430,79 @@
       </div>
       <input class="vol" type="range" id="dbRange" min="-18" max="0" value="-3">
 
-      <div class="status" id="statusBox">上の検索窓から動画を選び、「▶ キー変更を開始」を押してください。</div>
+      <div class="status" id="statusBox">上の検索窓から動画を選び、ブラウザ右上の KeyDeck 拡張アイコンから「開始」を押してください。</div>
     </aside>
   </div>
 
   <!-- HOW TO USE GUIDE -->
   <section class="guide-section" id="howToUse">
     <div class="guide-head">
-      <h2>はじめての使い方（2つの方法）</h2>
+      <h2>はじめての使い方</h2>
       <span>Chrome / Edge / Brave 対応・完全無料</span>
     </div>
 
     <div class="guide-grid">
       <div class="guide-card recommended">
-        <span class="guide-badge">おすすめ・いちばんラク</span>
-        <h3>方法1：KeyDeck 拡張機能を使う（1クリック）</h3>
-        <p class="guide-desc">最初に1回だけ拡張機能を追加しておけば、以降は「タブを共有」画面が出なくなり、ボタンを押すだけで即キー変更できます。</p>
+        <span class="guide-badge">YouTube カラオケ（メイン）</span>
+        <h3>KeyDeck 拡張機能でキー変更する</h3>
+        <p class="guide-desc">Chrome 拡張機能を使うことで、共有ダイアログなしで YouTube のカラオケ伴奏を高音質にキー変更＆出力先切替できます。</p>
         <ol class="steps">
           <li>
             <span class="step-num">1</span>
-            <div>Chrome ウェブストアから「KeyDeck」を追加<small>※1クリックで導入完了（Chrome / Edge / Brave 共通）</small></div>
+            <div>Chrome ウェブストアから「KeyDeck」を追加<small>※初回のみ 1 クリックで導入（Chrome / Edge / Brave 共通）</small></div>
           </li>
           <li>
             <span class="step-num">2</span>
-            <div>このページを再読み込み<small>自動で連携され、右上の表示が「拡張連携 準備OK」に変わります</small></div>
+            <div>上の検索窓から曲を選んで再生し、<strong>ブラウザ右上の KeyDeck アイコン →「開始」</strong>をクリック<small>※ツールバーに見つからない場合はパズルアイコン（拡張機能）からピン留めすると便利です</small></div>
           </li>
           <li>
             <span class="step-num">3</span>
-            <div>曲を検索して「▶ キー変更を開始」を押すだけ！<small>全画面表示・出力先の切り替え・セットリスト保存もそのまま使えます</small></div>
+            <div>あとはこのページのボタンやセットリストで自由にキー変更！<small>曲を切り替えてもそのまま動作し、全画面表示・出力先切替にも対応します</small></div>
           </li>
         </ol>
         <div class="guide-actions">
           <a class="btn btn-accent" id="storeLinkBtn" href="#howToUse">Chrome ウェブストア（公開準備中）</a>
-          <span style="font-size:11.5px;color:var(--muted)" id="storeSubNote">公開後ここから1クリックで追加できます</span>
+          <span style="font-size:11.5px;color:var(--muted)" id="storeSubNote">公開後ここから 1 クリックで追加できます</span>
         </div>
       </div>
 
       <div class="guide-card">
-        <span class="guide-badge">今すぐお試し・インストール不要</span>
-        <h3>方法2：拡張機能なしで使う（タブ共有）</h3>
-        <p class="guide-desc">拡張機能を入れずに今すぐ試したい方向けの方法です。ブラウザの仕様上、開始時だけ音声取得の許可画面が表示されます。</p>
+        <span class="guide-badge">拡張不要・スマホでも動作</span>
+        <h3>手元のカラオケ音源（MP3 / WAV）を使う</h3>
+        <p class="guide-desc">オフボーカル音源ファイルをお持ちの場合は、拡張機能を入れなくてもブラウザ単体でそのままキー変更・再生できます。</p>
         <ol class="steps">
           <li>
             <span class="step-num">1</span>
-            <div>右の「▶ 拡張なしで試す（タブ共有）」をクリック</div>
+            <div>ページ上部の <strong>「ローカル音源（MP3 / WAV）」</strong> タブを選択</div>
           </li>
           <li>
             <span class="step-num">2</span>
-            <div>出てきた画面で <strong>「このタブ（gigtix.jp）」</strong> を選ぶ</div>
+            <div>MP3 / WAV / M4A ファイルをドロップ（またはクリックして選択）</div>
           </li>
           <li>
             <span class="step-num">3</span>
-            <div><strong>「タブの音声も共有する」がオン</strong>のまま <strong>「共有」</strong> を押す<small>元の音は自動ミュートされ、キー変更後の音だけが鳴ります</small></div>
+            <div>「▶ 再生」を押して右パネルから自由にキー変更・ループ再生<small>音声ファイルはサーバーに送信されず、お使いの端末内だけで処理されます</small></div>
           </li>
         </ol>
         <div class="guide-actions">
-          <button class="btn" id="guideTryTabBtn">このまま拡張なしで試す</button>
-          <button class="btn" id="guideLocalBtn">手元の MP3 / WAV を使う</button>
+          <button class="btn" id="guideLocalBtn">ローカル音源モードを開く</button>
         </div>
       </div>
     </div>
 
     <div class="guide-safe">
       <strong>プライバシーについて：</strong>
-      音声のキー変更処理はすべてお使いのパソコンのブラウザ内（オフラインDSP）で完結します。画面の録画や音声データのサーバー送信は一切行われません。
+      音声のキー変更処理はすべてお使いのパソコンのブラウザ内（オフラインDSP）で完結します。音声の録音やサーバーへの送信、個人情報の収集は一切行いません。
     </div>
 
     <div class="faq-list">
       <details>
-        <summary>なぜ「拡張機能」や「タブの共有」が必要なのですか？</summary>
-        <p>YouTube 埋め込み動画は外部サイト（youtube.com）の枠内で再生されるため、ブラウザのセキュリティ仕様上、Webページ単体では音声データを直接加工できません。そのため、快適に使うには拡張機能、拡張なしで試す場合はブラウザ公式の「タブ音声共有」を使用します。手元の MP3 / WAV ファイルを使う場合は、どちらも不要でそのまま動作します。</p>
+        <summary>なぜ YouTube のキー変更には Chrome 拡張機能が必要なのですか？</summary>
+        <p>YouTube 埋め込み動画は外部サイト（youtube.com）の枠内で再生されるため、ブラウザのセキュリティ仕様上、Web ページ単体では音声データを直接加工できません。KeyDeck 拡張機能を使うことで、安全かつ高音質にリアルタイム処理ができるようになります。手元の MP3 / WAV ファイルを使う場合は拡張機能不要でそのまま動作します。</p>
       </details>
       <details>
         <summary>歌配信（OBS）やボイスチャット向けに「出力先」を分ける方法は？</summary>
-        <p>Voicemeeter や VB-Cable などの仮想オーディオデバイスを導入した状態で、右パネルの「出力デバイス名を取得（初回許可）」を1回だけクリックしてください。その後「出力先」プルダウンから仮想ケーブルを選ぶと、このタブのカラオケ音だけを別系統に出力できます。</p>
+        <p>Voicemeeter や VB-Cable などの仮想オーディオデバイスを導入した状態で、拡張機能の設定画面（または右パネルの「出力デバイス名を取得（初回許可）」）でデバイス名を取得してください。その後「出力先」から仮想ケーブルを選ぶと、このタブのカラオケ音だけを別系統に出力できます。</p>
       </details>
       <details>
         <summary>おすすめの音質・分離モードの設定は？</summary>
