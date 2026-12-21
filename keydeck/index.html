@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KeyDeck | リアルタイムキー変更＆出力先切替ツール — GigTix</title>
+  <meta name="description" content="ブラウザ完結・無料で使える歌配信・カラオケ向けリアルタイムキー変更＆オーディオ出力先切替ツール。AIドラム分離により大移調でも自然な音質を維持します。">
+  <meta property="og:title" content="KeyDeck | リアルタイムキー変更＆出力先切替ツール — GigTix">
+  <meta property="og:description" content="AIドラム分離でドラム音程を保ったまま半音単位でキー変更。出力先デバイス切替（Voicemeeter/VB-Cable等）にも対応。">
+  <meta property="og:url" content="https://gigtix.jp/keydeck">
+  <meta property="og:type" content="website">
+  <link rel="canonical" href="https://gigtix.jp/keydeck">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+JP:wght@400;500;700;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --black: #080808;
+      --white: #f5f5f0;
+      --amber: #f5a623;
+      --amber2: #e8920f;
+      --mint: #81f5ca;
+      --red: #e83030;
+      --surface: #111111;
+      --surface2: #181818;
+      --border: #242424;
+      --muted: #888888;
+      --text: #e8e8e0;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'DM Sans', 'Noto Sans JP', sans-serif;
+      background: var(--black);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+    /* NAV */
+    nav.topnav {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center;
+      padding: 0 32px; height: 60px;
+      background: rgba(8,8,8,0.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 28px; letter-spacing: 2px;
+      color: var(--amber); text-decoration: none;
+      margin-right: auto;
+    }
+    .nav-logo span { color: var(--white); }
+    .nav-links { display: flex; gap: 24px; align-items: center; }
+    .nav-links a { font-size: 13px; font-weight: 500; color: var(--muted); text-decoration: none; }
+    .nav-links a:hover, .nav-links a.active { color: var(--white); }
+
+    /* MAIN */
+    main { max-width: 1080px; margin: 0 auto; padding: 36px 20px 64px; }
+    .hero-head { margin-bottom: 28px; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 4px 12px; border-radius: 999px;
+      background: rgba(245,166,35,0.12); border: 1px solid rgba(245,166,35,0.3);
+      color: var(--amber); font-size: 11px; font-weight: 700; letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(38px, 6vw, 56px); letter-spacing: 2px;
+      color: var(--white); line-height: 1.02;
+    }
+    h1 em { color: var(--amber); font-style: normal; }
+    .lead { color: var(--muted); font-size: 14px; margin-top: 8px; max-width: 680px; }
+
+    /* MODE TABS */
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 10px 20px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--muted); font: inherit; font-size: 14px; font-weight: 700;
+      cursor: pointer; transition: all .15s;
+    }
+    .tab-btn:hover { color: var(--white); border-color: #3a3a3a; }
+    .tab-btn.active { background: var(--amber); color: #000; border-color: var(--amber); }
+
+    /* GRID */
+    .grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; align-items: start; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 22px;
+    }
+    .card h2 {
+      font-size: 15px; font-weight: 700; color: var(--white);
+      margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .badge {
+      font-size: 11px; padding: 3px 9px; border-radius: 999px;
+      background: rgba(129,245,202,0.12); color: var(--mint); font-weight: 700;
+    }
+
+    /* DROPZONE */
+    .dropzone {
+      border: 2px dashed #333; border-radius: 14px; padding: 28px 16px;
+      text-align: center; cursor: pointer; transition: all .15s;
+      background: #0c0c0c;
+    }
+    .dropzone:hover, .dropzone.drag { border-color: var(--amber); background: rgba(245,166,35,0.06); }
+    .dropzone strong { display: block; color: var(--white); font-size: 15px; margin-bottom: 4px; }
+    .dropzone span { color: var(--muted); font-size: 12px; }
+    #fileInput { display: none; }
+
+    /* TRANSPORT */
+    .track-name { font-size: 14px; font-weight: 700; color: var(--white); margin-top: 16px; word-break: break-all; }
+    .transport { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+    .btn {
+      padding: 10px 18px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface2); color: var(--white);
+      font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { border-color: #444; filter: brightness(1.12); }
+    .btn:disabled { opacity: 0.4; cursor: default; }
+    .btn-amber { background: var(--amber); color: #000; border-color: var(--amber); }
+    .btn-mint { background: var(--mint); color: #082019; border-color: var(--mint); }
+    .time { font-family: Consolas, monospace; font-size: 12px; color: var(--muted); margin-left: auto; }
+    input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; }
+    .seek { margin-top: 10px; }
+
+    /* KEY DECK CONTROL */
+    .key-box {
+      background: #0b0b0b; border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .key-box button {
+      width: 52px; height: 52px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface2); color: var(--white); font: bold 26px Arial; cursor: pointer;
+    }
+    .key-box button:hover:not(:disabled) { border-color: var(--amber); color: var(--amber); }
+    .key-box button:disabled { opacity: .35; cursor: default; }
+    #keyOut { font: bold 52px Consolas, monospace; color: var(--amber); min-width: 110px; text-align: center; }
+    .presets { display: flex; gap: 6px; margin-top: 10px; }
+    .presets button {
+      flex: 1; padding: 8px 4px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface2); color: var(--text); font: bold 12px inherit; cursor: pointer;
+    }
+    .presets button:hover { border-color: var(--amber); color: var(--amber); }
+
+    .row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-top: 14px; font-size: 13px; color: var(--muted);
+    }
+    .row select {
+      background: var(--surface2); color: var(--white); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; font: inherit; font-weight: 600;
+      max-width: 220px;
+    }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    .link-btn {
+      background: none; border: 0; color: var(--amber); font: inherit; font-size: 12px;
+      text-decoration: underline; cursor: pointer; padding: 4px 0; margin-top: 6px; display: inline-block;
+    }
+    .status {
+      margin-top: 14px; padding: 10px 12px; border-radius: 10px;
+      background: #0c0c0c; border: 1px solid var(--border);
+      font-size: 12px; color: #b8c2cc; word-break: break-word;
+    }
+
+    /* YOUTUBE MODE */
+    .yt-form { display: flex; gap: 8px; margin-bottom: 12px; }
+    .yt-form input[type="text"] {
+      flex: 1; background: #0c0c0c; border: 1px solid var(--border); color: var(--white);
+      border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 13px;
+    }
+    .yt-frame-wrap {
+      width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px;
+      overflow: hidden; border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 13px;
+    }
+    .yt-frame-wrap iframe { width: 100%; height: 100%; border: 0; }
+    .ext-box {
+      margin-top: 14px; padding: 12px; border-radius: 12px;
+      background: rgba(245,166,35,0.06); border: 1px solid rgba(245,166,35,0.22);
+      font-size: 12px; color: var(--text);
+    }
+    .ext-row { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+    .ext-row input {
+      flex: 1; background: #0c0c0c; border: 1px solid var(--border); color: var(--white);
+      border-radius: 8px; padding: 7px 10px; font: 12px Consolas, monospace;
+    }
+
+    /* SETLIST */
+    .setlist { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; }
+    .set-item {
+      display: flex; align-items: center; gap: 8px; padding: 9px 12px;
+      background: #0c0c0c; border: 1px solid var(--border); border-radius: 10px; font-size: 13px;
+    }
+    .set-item .title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+    .set-item .title:hover { color: var(--amber); }
+    .set-key { font-family: Consolas, monospace; font-weight: 700; color: var(--amber); min-width: 34px; text-align: right; }
+    .set-del { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 14px; padding: 0 4px; }
+    .set-del:hover { color: var(--red); }
+
+    /* AD STRIP */
+    .ad-strip {
+      margin-top: 32px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: center; gap: 14px;
+    }
+    .ad-label { font-size: 9px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid var(--border); background: var(--surface);
+      padding: 28px 24px; text-align: center; font-size: 12px; color: var(--muted);
+    }
+    footer a { color: var(--muted); text-decoration: none; margin: 0 10px; }
+    footer a:hover { color: var(--white); }
+
+    .hidden { display: none !important; }
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: 1fr; }
+      nav.topnav { padding: 0 16px; }
+      .nav-links { gap: 14px; }
+    }
+  </style>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7732194712555913" crossorigin="anonymous"></script>
+</head>
+<body>
+<nav class="topnav">
+  <a class="nav-logo" href="/">GIG<span>TIX</span></a>
+  <div class="nav-links">
+    <a href="/">トップ</a>
+    <a href="/lyrics-to-slides">歌詞スライド変換</a>
+    <a href="/keydeck" class="active">KeyDeck</a>
+    <a href="/contact.html">お問い合わせ</a>
+  </div>
+</nav>
+
+<main>
+  <div class="hero-head">
+    <div class="eyebrow">FREE CREATOR TOOL • KEYDECK v0.13</div>
+    <h1>KEY<em>DECK</em> STUDIO</h1>
+    <p class="lead">歌配信・カラオケ練習向けリアルタイムキー変更＆出力先デバイス切替ツール。AIドラム分離により、ドラムの音程を保ったまま半音単位で自然に移調できます（完全ブラウザ処理・登録不要）。</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-mode="local">🎵 ローカル音源モード（拡張不要）</button>
+    <button class="tab-btn" data-mode="youtube">▶ YouTube カラオケモード（拡張連携）</button>
+  </div>
+
+  <div class="grid">
+    <!-- LEFT: PLAYER -->
+    <div class="card">
+      <!-- LOCAL MODE -->
+      <div id="paneLocal">
+        <h2>ローカル音源プレイヤー <span class="badge">ブラウザ完結</span></h2>
+        <div class="dropzone" id="dropzone">
+          <strong>MP3 / WAV / M4A ファイルをドロップ、またはクリックして選択</strong>
+          <span>音源は外部サーバーに送信されず、お使いのブラウザ内だけで処理されます</span>
+          <input type="file" id="fileInput" accept="audio/*">
+        </div>
+        <div class="track-name" id="trackName">音源が未選択です</div>
+        <div class="seek">
+          <input type="range" id="seekBar" min="0" max="1000" value="0" disabled>
+        </div>
+        <div class="transport">
+          <button class="btn btn-amber" id="playBtn" disabled>▶ 再生</button>
+          <button class="btn" id="stopBtn" disabled>■ 先頭へ</button>
+          <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;cursor:pointer">
+            <input type="checkbox" id="loopChk"> ループ
+          </label>
+          <span class="time" id="timeLabel">0:00 / 0:00</span>
+        </div>
+      </div>
+
+      <!-- YOUTUBE MODE -->
+      <div id="paneYoutube" class="hidden">
+        <h2>YouTube カラオケ＆セットリスト <span class="badge" id="extBadge">拡張未接続</span></h2>
+        <div class="yt-form">
+          <input type="text" id="ytUrl" placeholder="YouTube の URL または動画 ID を貼り付け">
+          <button class="btn btn-amber" id="ytLoad">読み込む</button>
+          <button class="btn" id="ytAdd">＋ リスト保存</button>
+        </div>
+        <div class="yt-frame-wrap" id="ytWrap">YouTube の URL を入力して「読み込む」を押してください</div>
+
+        <div class="ext-box">
+          <strong>KeyDeck 拡張機能との連携（YouTube 音声のキー変更＆出力先切替）</strong>
+          <div style="color:var(--muted);margin-top:4px">
+            ブラウザ仕様により YouTube 埋め込み音声の加工には KeyDeck 拡張が必要です。拡張をインストール後、このタブで拡張アイコンから「このタブで開始」を押すと、右のパネルからリアルタイム操作できます。
+          </div>
+          <div class="ext-row">
+            <input type="text" id="extId" placeholder="KeyDeck 拡張ID（chrome://extensions からコピー）">
+            <button class="btn" id="extConnect">接続</button>
+          </div>
+        </div>
+
+        <h2 style="margin-top:18px;margin-bottom:8px">セットリスト（曲ごとのキー記憶）</h2>
+        <div class="setlist" id="setlist"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: DSP CONTROLS -->
+    <div class="card">
+      <h2>キー・音質・出力先コントロール</h2>
+      <div class="key-box">
+        <button id="keyDown">−</button>
+        <output id="keyOut">0</output>
+        <button id="keyUp">＋</button>
+      </div>
+      <div class="presets">
+        <button data-k="-5">−5</button>
+        <button data-k="-3">−3</button>
+        <button data-k="-1">−1</button>
+        <button data-k="0">原キー</button>
+        <button data-k="1">＋1</button>
+        <button data-k="3">＋3</button>
+        <button data-k="5">＋5</button>
+      </div>
+
+      <div class="row">
+        <span>処理品質</span>
+        <select id="quality">
+          <option value="hq" selected>先読み AI（高音質）</option>
+          <option value="live">低遅延 v0.5</option>
+        </select>
+      </div>
+      <div class="hint" id="delayHint">内部遅延 約189ms（48 kHz時）</div>
+
+      <div class="row">
+        <span>分離モード</span>
+        <select id="protect">
+          <option value="0">オフ</option>
+          <option value="0.6">HPSS 弱め</option>
+          <option value="1">HPSS 標準</option>
+          <option value="2" selected>AI 分離 β・合成</option>
+          <option value="3">AI ドラムのみ</option>
+          <option value="4">AI 伴奏のみ</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <span>出力先デバイス</span>
+        <select id="sink">
+          <option value="">既定の出力</option>
+        </select>
+      </div>
+      <button class="link-btn" id="permBtn">出力デバイス名を取得（Voicemeeter / VB-Cable 等・初回許可）</button>
+
+      <div class="row">
+        <span>出力レベル</span>
+        <strong id="dbOut" style="color:var(--amber)">-3 dB</strong>
+      </div>
+      <input type="range" id="dbRange" min="-18" max="0" value="-3" style="margin-top:6px">
+
+      <div class="status" id="statusBox">準備完了：ローカル音源をドロップするか、YouTube モードを選択してください。</div>
+    </div>
+  </div>
+
+  <!-- AD STRIP (same style as index.html) -->
+  <div class="ad-strip">
+    <span class="ad-label">AD</span>
+    <div style="display:flex;align-items:center;justify-content:center;max-width:728px;flex:1">
+      <a href="https://rpx.a8.net/svt/ejp?a8mat=4B5N42+CYRV1U+2HOM+686ZL&rakuten=y&a8ejpredirect=http%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2F0ea62065.34400275.0ea62066.204f04c0%2Fa26060320986_4B5N42_CYRV1U_2HOM_686ZL%3Fpc%3Dhttp%253A%252F%252Fwww.rakuten.co.jp%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252F" rel="nofollow">
+        <img src="https://hbb.afl.rakuten.co.jp/hsb/0eb4bbc0.254a14a3.0eb4bbaa.95151395/" border="0" style="max-width:100%;">
+      </a>
+      <img border="0" width="1" height="1" src="https://www13.a8.net/0.gif?a8mat=4B5N42+CYRV1U+2HOM+686ZL" alt="">
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div>© 2025 GigTix. All rights reserved.</div>
+  <div style="margin-top:8px">
+    <a href="/">トップ</a>
+    <a href="/lyrics-to-slides">歌詞スライド変換</a>
+    <a href="/privacy.html">プライバシーポリシー</a>
+    <a href="/contact.html">お問い合わせ</a>
+  </div>
+</footer>
+<script src="./app.js"></script>
+</body>
+</html>
