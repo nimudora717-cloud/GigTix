@@ -100,36 +100,17 @@
     .btn-primary { background: var(--text); color: #0f0f0f; font-weight: 700; }
     .btn-primary:hover:not(:disabled) { background: #d9d9d9; }
 
-    /* YOUTUBE-LIKE PLAYER */
+    /* YOUTUBE PLAYER (Native YouTube controls so all UI fades in perfect sync) */
     .yt-wrap {
-      position: relative; width: 100%; background: #000;
-      border-radius: 12px; overflow: hidden; user-select: none;
+      position: relative; width: 100%; aspect-ratio: 16/9; background: #000;
+      border-radius: 12px; overflow: hidden;
       border: 1px solid var(--border);
     }
-    .yt-stage { position: relative; width: 100%; aspect-ratio: 16/9; background: #000; }
     .yt-mount {
       width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
       color: var(--muted); font-size: 14px; text-align: center; padding: 20px;
     }
     .yt-mount iframe { width: 100%; height: 100%; border: 0; }
-    .yt-shield { position: absolute; inset: 0; z-index: 5; cursor: pointer; }
-    /* Outside (below video) in normal view -> zero overlap with YouTube overlay */
-    .yt-chrome {
-      padding: 6px 12px 6px;
-      background: #121212;
-      border-top: 1px solid var(--border);
-      transition: opacity .2s ease;
-    }
-    /* Fullscreen: video fills 100% and chrome overlays only when mouse moves */
-    .yt-wrap:fullscreen { border-radius: 0; border: 0; width: 100vw; height: 100vh; }
-    .yt-wrap:fullscreen .yt-stage { width: 100%; height: 100%; aspect-ratio: auto; }
-    .yt-wrap:fullscreen .yt-chrome {
-      position: absolute; left: 0; right: 0; bottom: 0; z-index: 10;
-      padding: 24px 16px 10px; border-top: 0;
-      background: linear-gradient(transparent, rgba(0,0,0,0.85));
-    }
-    .yt-wrap:fullscreen.hide-ui .yt-chrome { opacity: 0; pointer-events: none; }
-    .yt-wrap:fullscreen.hide-ui, .yt-wrap:fullscreen.hide-ui .yt-shield { cursor: none; }
 
     /* YouTube red progress bar */
     .yt-progress {
@@ -298,29 +279,7 @@
         </div>
 
         <div class="yt-wrap" id="ytWrap">
-          <div class="yt-stage">
-            <div class="yt-mount" id="ytPlayerMount">YouTube の URL を貼り付けて「再生」を押してください</div>
-            <div class="yt-shield" id="ytShield"></div>
-          </div>
-          <div class="yt-chrome" id="ytChrome">
-            <div class="yt-progress">
-              <div class="yt-track">
-                <div class="yt-fill" id="ytFill"></div>
-                <div class="yt-thumb" id="ytThumb"></div>
-              </div>
-              <input class="yt-seek-input" type="range" id="ytSeek" min="0" max="1000" value="0" disabled>
-            </div>
-            <div class="yt-controls">
-              <button class="yt-icon-btn" id="ytPlayBtn" disabled aria-label="再生/一時停止">
-                <svg id="ytPlayIcon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-              </button>
-              <span class="yt-time" id="ytTime">0:00 / 0:00</span>
-              <span class="yt-spacer"></span>
-              <button class="yt-icon-btn" id="ytFsBtn" disabled aria-label="全画面">
-                <svg id="ytFsIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
-              </button>
-            </div>
-          </div>
+          <div class="yt-mount" id="ytPlayerMount">YouTube の URL を貼り付けて「再生」を押してください</div>
         </div>
 
         <div class="note" id="extGuide">

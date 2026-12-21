@@ -5,11 +5,6 @@
     set(k, v) { try { localStorage.setItem('kd_' + k, JSON.stringify(v)); } catch {} }
   };
 
-  const ICON_PLAY = '<path d="M8 5v14l11-7z"/>';
-  const ICON_PAUSE = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
-  const ICON_FS = '<path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>';
-  const ICON_EXIT_FS = '<path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/>';
-
   let mode = 'youtube';
   let key = 0;
   let currentTrackKey = '';
@@ -191,9 +186,8 @@
     else updateSeekUI();
   };
 
-  // ---- YouTube Player (YouTube-like clean UI) ----
-  let ytPlayer = null, ytReady = !!(window.YT && window.YT.Player), ytPendingId = '', ytPlaying = false;
-  let ytTimer = 0, ytHideTimer = 0;
+  // ---- YouTube Player (native controls for 100% synced UI auto-hide) ----
+  let ytPlayer = null, ytReady = !!(window.YT && window.YT.Player), ytPendingId = '';
 
   window.onYouTubeIframeAPIReady = () => {
     ytReady = true;
@@ -213,38 +207,6 @@
     return '';
   }
 
-  function scheduleHideChrome(immediate = false) {
-    const wrap = $('#ytWrap');
-    clearTimeout(ytHideTimer);
-    if (document.fullscreenElement !== wrap) {
-      wrap.classList.remove('hide-ui');
-      return;
-    }
-    if (immediate && ytPlaying) {
-      wrap.classList.add('hide-ui');
-      return;
-    }
-    wrap.classList.remove('hide-ui');
-    if (ytPlaying) {
-      ytHideTimer = setTimeout(() => wrap.classList.add('hide-ui'), 2000);
-    }
-  }
-
-  function startYtPoll() {
-    clearInterval(ytTimer);
-    ytTimer = setInterval(() => {
-      if (!ytPlayer || typeof ytPlayer.getDuration !== 'function') return;
-      const dur = ytPlayer.getDuration() || 0;
-      const cur = ytPlayer.getCurrentTime() || 0;
-      if (dur > 0) {
-        const pct = (cur / dur) * 100;
-        $('#ytSeek').value = Math.round(pct * 10);
-        setBarProgress($('#ytFill'), $('#ytThumb'), pct);
-        $('#ytTime').textContent = `${fmtTime(cur)} / ${fmtTime(dur)}`;
-      }
-    }, 200);
-  }
-
   function mountYtPlayer(id) {
     if (!ytReady || !window.YT?.Player) { ytPendingId = id; return; }
     ytPendingId = '';
@@ -255,54 +217,9 @@
     $('#ytPlayerMount').innerHTML = '<div id="ytInner"></div>';
     ytPlayer = new YT.Player('ytInner', {
       videoId: id, width: '100%', height: '100%',
-      playerVars: { controls: 0, rel: 0, modestbranding: 1, iv_load_policy: 3, playsinline: 1, fs: 0, disablekb: 1 },
-      events: {
-        onReady: () => {
-          $('#ytPlayBtn').disabled = false;
-          $('#ytSeek').disabled = false;
-          $('#ytFsBtn').disabled = false;
-          startYtPoll();
-        },
-        onStateChange: ev => {
-          ytPlaying = ev.data === YT.PlayerState.PLAYING;
-          $('#ytPlayIcon').innerHTML = ytPlaying ? ICON_PAUSE : ICON_PLAY;
-          scheduleHideChrome(ytPlaying);
-        }
-      }
+      playerVars: { controls: 1, fs: 1, rel: 0, modestbranding: 1, playsinline: 1 }
     });
   }
-
-  function toggleYtPlay() {
-    if (!ytPlayer || typeof ytPlayer.getPlayerState !== 'function') return;
-    if (ytPlayer.getPlayerState() === YT.PlayerState.PLAYING) ytPlayer.pauseVideo();
-    else ytPlayer.playVideo();
-  }
-
-  function toggleFullscreen() {
-    const wrap = $('#ytWrap');
-    if (document.fullscreenElement === wrap) document.exitFullscreen?.().catch(() => {});
-    else wrap.requestFullscreen?.().catch(() => {});
-  }
-
-  $('#ytPlayBtn').onclick = () => { scheduleHideChrome(); toggleYtPlay(); };
-  $('#ytShield').onclick = () => { scheduleHideChrome(); toggleYtPlay(); };
-  $('#ytShield').ondblclick = toggleFullscreen;
-  $('#ytFsBtn').onclick = toggleFullscreen;
-  $('#ytSeek').oninput = () => {
-    scheduleHideChrome();
-    if (!ytPlayer || typeof ytPlayer.getDuration !== 'function') return;
-    const dur = ytPlayer.getDuration() || 0;
-    const pct = Number($('#ytSeek').value) / 10;
-    setBarProgress($('#ytFill'), $('#ytThumb'), pct);
-    if (dur > 0) ytPlayer.seekTo((pct / 100) * dur, true);
-  };
-  $('#ytWrap').addEventListener('mousemove', scheduleHideChrome);
-  $('#ytWrap').addEventListener('mouseleave', () => { if (ytPlaying) $('#ytWrap').classList.add('hide-ui'); });
-  document.addEventListener('fullscreenchange', () => {
-    const isFs = document.fullscreenElement === $('#ytWrap');
-    $('#ytFsIcon').innerHTML = isFs ? ICON_EXIT_FS : ICON_FS;
-    scheduleHideChrome(isFs && ytPlaying);
-  });
 
   function loadYoutubeVideo(urlOrId, savedKey) {
     const id = extractYtId(urlOrId);
@@ -312,7 +229,7 @@
     key = typeof savedKey === 'number' ? savedKey : store.get('key_' + currentTrackKey, 0);
     drawControls();
     sendToExt('set');
-    setStatus('読み込みました。画面クリックで再生/一時停止、右下のアイコンで全画面になります。');
+    setStatus('読み込みました。YouTube プレイヤーから再生・全画面操作できます。');
   }
 
   function renderSetlist() {
