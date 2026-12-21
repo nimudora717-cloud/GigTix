@@ -281,14 +281,10 @@
         </div>
         <div class="yt-frame-wrap" id="ytWrap">YouTube の URL を入力して「読み込む」を押してください</div>
 
-        <div class="ext-box">
-          <strong>KeyDeck 拡張機能との連携（YouTube 音声のキー変更＆出力先切替）</strong>
-          <div style="color:var(--muted);margin-top:4px">
-            ブラウザ仕様により YouTube 埋め込み音声の加工には KeyDeck 拡張が必要です。拡張をインストール後、このタブで拡張アイコンから「このタブで開始」を押すと、右のパネルからリアルタイム操作できます。
-          </div>
-          <div class="ext-row">
-            <input type="text" id="extId" placeholder="KeyDeck 拡張ID（chrome://extensions からコピー）">
-            <button class="btn" id="extConnect">接続</button>
+        <div class="ext-box" id="extGuide">
+          <strong id="extTitle">KeyDeck 拡張機能で YouTube 音声をリアルタイム移調</strong>
+          <div id="extDesc" style="color:var(--muted);margin-top:4px">
+            KeyDeck 拡張機能を入れると自動で連携されます（ID 入力などは不要）。拡張未導入の方は、上の「ローカル音源モード」ならそのまま無料で使えます。
           </div>
         </div>
 

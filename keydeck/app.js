@@ -16,7 +16,6 @@
   const getHq = () => $('#quality').value === 'hq';
   const getDb = () => Number($('#dbRange').value);
   const getSink = () => $('#sink').value || '';
-  const getExtId = () => ($('#extId').value || '').trim();
 
   function setStatus(msg) { $('#statusBox').textContent = msg; }
   function fmtTime(sec) {
@@ -250,30 +249,32 @@
   };
 
   function sendToExt(type) {
-    const id = getExtId();
-    if (!id || !window.chrome?.runtime?.sendMessage) return;
-    try {
-      chrome.runtime.sendMessage(id, {
-        to: 'worker', type, key, db: getDb(), hq: getHq(), protect: getProtect(), sinkId: getSink()
-      }, res => {
-        if (chrome.runtime.lastError || !res || res.error) {
-          extConnected = false;
-          $('#extBadge').textContent = '拡張未接続';
-          return;
-        }
-        extConnected = true;
-        $('#extBadge').textContent = res.tab !== null ? '拡張接続中・処理中' : '拡張接続OK（開始待ち）';
-      });
-    } catch {}
+    window.postMessage({
+      source: 'keydeck-page', type, key, db: getDb(), hq: getHq(), protect: getProtect(), sinkId: getSink()
+    }, '*');
   }
 
-  $('#extConnect').onclick = () => {
-    const id = getExtId();
-    store.set('extId', id);
-    if (!id) { setStatus('KeyDeck 拡張の ID を入力してください。'); return; }
-    sendToExt('status');
-    setStatus('KeyDeck 拡張へ接続を確認しています…');
-  };
+  function updateExtUI(res) {
+    extConnected = true;
+    const active = res && res.tab !== null && res.tab !== undefined;
+    $('#extBadge').textContent = active ? '✓ 拡張連携・処理中' : '✓ 拡張 自動接続済み';
+    $('#extTitle').textContent = active
+      ? '✓ KeyDeck 拡張と連携して音声処理中です'
+      : '✓ KeyDeck 拡張を自動検出しました（あと 1 ステップ）';
+    $('#extDesc').textContent = active
+      ? '右のコントロールパネル（キー変更・分離モード・音量・出力先）とセットリストからリアルタイムに操作できます。'
+      : '右上のブラウザツールバーにある KeyDeck 拡張アイコンを開き「このタブで開始」を 1 回押すと、この画面からそのまま操作できます。';
+  }
+
+  window.addEventListener('message', e => {
+    if (e.source !== window || !e.data || e.data.source !== 'keydeck-ext') return;
+    if (e.data.type === 'ready') {
+      updateExtUI(null);
+      sendToExt('status');
+    } else if (e.data.type === 'reply') {
+      updateExtUI(e.data.res);
+    }
+  });
 
   // ---- Shared Controls ----
   function onParamChange(newKey) {
@@ -318,7 +319,7 @@
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
       $('#paneLocal').classList.toggle('hidden', mode !== 'local');
       $('#paneYoutube').classList.toggle('hidden', mode !== 'youtube');
-      if (mode === 'youtube') { stopPlayback(false); if (getExtId()) sendToExt('status'); }
+      if (mode === 'youtube') { stopPlayback(false); sendToExt('status'); }
     };
   });
 
@@ -326,8 +327,8 @@
   $('#dbRange').value = store.get('db', -3);
   $('#protect').value = String(store.get('protect', 2));
   $('#quality').value = store.get('hq', true) ? 'hq' : 'live';
-  $('#extId').value = store.get('extId', '');
   drawControls();
   renderSetlist();
   loadSinks(store.get('sink', ''));
+  sendToExt('status');
 })();
