@@ -102,24 +102,33 @@
 
     /* YOUTUBE-LIKE PLAYER */
     .yt-wrap {
-      position: relative; width: 100%; aspect-ratio: 16/9;
-      background: #000; border-radius: 12px; overflow: hidden;
-      user-select: none;
+      position: relative; width: 100%; background: #000;
+      border-radius: 12px; overflow: hidden; user-select: none;
+      border: 1px solid var(--border);
     }
+    .yt-stage { position: relative; width: 100%; aspect-ratio: 16/9; background: #000; }
     .yt-mount {
       width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
       color: var(--muted); font-size: 14px; text-align: center; padding: 20px;
     }
     .yt-mount iframe { width: 100%; height: 100%; border: 0; }
     .yt-shield { position: absolute; inset: 0; z-index: 5; cursor: pointer; }
+    /* Outside (below video) in normal view -> zero overlap with YouTube overlay */
     .yt-chrome {
-      position: absolute; left: 0; right: 0; bottom: 0; z-index: 10;
-      padding: 24px 12px 8px;
-      background: linear-gradient(transparent, rgba(0,0,0,0.82));
-      transition: opacity .22s ease;
+      padding: 6px 12px 6px;
+      background: #121212;
+      border-top: 1px solid var(--border);
+      transition: opacity .2s ease;
     }
-    .yt-wrap.hide-ui .yt-chrome { opacity: 0; pointer-events: none; }
-    .yt-wrap:fullscreen { border-radius: 0; width: 100vw; height: 100vh; }
+    /* Fullscreen: video fills 100% and chrome overlays only when mouse moves */
+    .yt-wrap:fullscreen { border-radius: 0; border: 0; width: 100vw; height: 100vh; }
+    .yt-wrap:fullscreen .yt-stage { width: 100%; height: 100%; aspect-ratio: auto; }
+    .yt-wrap:fullscreen .yt-chrome {
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: 10;
+      padding: 24px 16px 10px; border-top: 0;
+      background: linear-gradient(transparent, rgba(0,0,0,0.85));
+    }
+    .yt-wrap:fullscreen.hide-ui .yt-chrome { opacity: 0; pointer-events: none; }
     .yt-wrap:fullscreen.hide-ui, .yt-wrap:fullscreen.hide-ui .yt-shield { cursor: none; }
 
     /* YouTube red progress bar */
@@ -289,8 +298,10 @@
         </div>
 
         <div class="yt-wrap" id="ytWrap">
-          <div class="yt-mount" id="ytPlayerMount">YouTube の URL を貼り付けて「再生」を押してください</div>
-          <div class="yt-shield" id="ytShield"></div>
+          <div class="yt-stage">
+            <div class="yt-mount" id="ytPlayerMount">YouTube の URL を貼り付けて「再生」を押してください</div>
+            <div class="yt-shield" id="ytShield"></div>
+          </div>
           <div class="yt-chrome" id="ytChrome">
             <div class="yt-progress">
               <div class="yt-track">
