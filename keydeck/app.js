@@ -2,6 +2,8 @@
   const $ = s => document.querySelector(s);
   // Chrome Web Store 公開後、ここにストア URL を貼るだけでボタンが自動で有効化されます
   const STORE_URL = '';
+  const ZIP_URL = './KeyDeck-v0.13.1.zip';
+  const ZIP_NAME = 'KeyDeck-v0.13.1.zip';
   const store = {
     get(k, d) { try { const v = localStorage.getItem('kd_' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem('kd_' + k, JSON.stringify(v)); } catch {} }
@@ -62,9 +64,11 @@
       } else if (extConnected) {
         note.innerHTML = '<strong>✓ KeyDeck 拡張機能と連携済み</strong><br>ブラウザ右上の <strong>KeyDeck アイコン →「開始」</strong> を押すとキー変更が始まります。';
       } else {
-        const storeHref = STORE_URL || '#howToUse';
-        const storeTarget = STORE_URL ? ' target="_blank" rel="noopener"' : '';
-        note.innerHTML = `<strong>YouTube のキー変更には KeyDeck 拡張機能が必要です</strong><br>ブラウザ右上の KeyDeck アイコンから「開始」すると自動連携します。<br><a href="${storeHref}"${storeTarget}>${STORE_URL ? 'Chrome ウェブストアで追加（無料） →' : 'くわしい使い方・導入方法を見る ↓'}</a>`;
+        if (STORE_URL) {
+          note.innerHTML = `<strong>YouTube のキー変更には KeyDeck 拡張機能が必要です</strong><br>ブラウザ右上の KeyDeck アイコンから「開始」すると自動連携します。<br><a href="${STORE_URL}" target="_blank" rel="noopener">Chrome ウェブストアで追加（無料） →</a>`;
+        } else {
+          note.innerHTML = `<strong>YouTube のキー変更には KeyDeck 拡張機能が必要です</strong><br>先行版 ZIP を導入し、ブラウザ右上の KeyDeck アイコンから「開始」すると自動連携します。<div class="ext-note-actions"><a class="ext-dl-inline" href="${ZIP_URL}" download="${ZIP_NAME}">⬇ 拡張機能をダウンロード（無料）</a><a href="#howToUse">30秒導入手順を見る ↓</a></div>`;
+        }
       }
     }
     $('#quality').disabled = extActive;
@@ -160,10 +164,38 @@
   }
   if (STORE_URL && $('#storeLinkBtn')) {
     $('#storeLinkBtn').href = STORE_URL;
+    $('#storeLinkBtn').removeAttribute('download');
     $('#storeLinkBtn').target = '_blank';
     $('#storeLinkBtn').rel = 'noopener';
     $('#storeLinkBtn').textContent = 'Chrome ウェブストアで追加（無料）';
     if ($('#storeSubNote')) $('#storeSubNote').textContent = 'Chrome / Edge / Brave 対応';
+  }
+  if ($('#copyExtUrlBtn')) {
+    const copyBtn = $('#copyExtUrlBtn');
+    const defaultLabel = copyBtn.textContent;
+    copyBtn.onclick = async () => {
+      const targetUrl = 'chrome://extensions';
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(targetUrl);
+        ok = true;
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = targetUrl;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { ok = document.execCommand('copy'); } catch {}
+        ta.remove();
+      }
+      copyBtn.classList.toggle('copied', ok);
+      copyBtn.textContent = ok ? '✓ コピーしました！アドレスバーに貼り付けてください' : 'コピー失敗：chrome://extensions を手入力してください';
+      setTimeout(() => {
+        copyBtn.classList.remove('copied');
+        copyBtn.textContent = defaultLabel;
+      }, 2400);
+    };
   }
 
   // ---- Local File Player ----

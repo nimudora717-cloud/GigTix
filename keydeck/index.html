@@ -254,6 +254,23 @@
     .guide-actions { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 4px; flex-wrap: wrap; }
     .btn-accent { background: var(--accent); color: #0f0f0f; font-weight: 700; text-decoration: none; }
     .btn-accent:hover:not(:disabled) { background: #65b8ff; }
+    .copy-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      margin-top: 6px; padding: 5px 11px; border-radius: 7px;
+      border: 1px solid #355070; background: #101926; color: var(--accent);
+      font: 600 12px Consolas, 'Roboto', 'Noto Sans JP', monospace;
+      cursor: pointer; transition: background .15s, border-color .15s, color .15s;
+    }
+    .copy-chip:hover { background: #19283c; border-color: var(--accent); }
+    .copy-chip.copied { border-color: rgba(34,197,94,0.5); background: rgba(34,197,94,0.14); color: #6ee787; }
+    .ext-note-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; align-items: center; }
+    .ext-dl-inline {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 11px; border-radius: 999px;
+      background: var(--accent); color: #0f0f0f !important;
+      font-weight: 700 !important; font-size: 11.5px; text-decoration: none !important;
+    }
+    .ext-dl-inline:hover { background: #65b8ff; }
     .guide-safe {
       margin-top: 12px; padding: 10px 14px; border-radius: 10px;
       background: var(--surface); border: 1px solid var(--border);
@@ -377,8 +394,11 @@
       <!-- Extension status & control panel (YouTube mode) -->
       <div class="ext-note" id="extNote">
         <strong>YouTube のキー変更には KeyDeck 拡張機能が必要です</strong><br>
-        ブラウザ右上の KeyDeck アイコンから「開始」を押すと、このパネルと自動連携します。<br>
-        <a href="#howToUse">くわしい使い方・導入方法を見る ↓</a>
+        先行版 ZIP を導入し、ブラウザ右上の KeyDeck アイコンから「開始」を押すと自動連携します。
+        <div class="ext-note-actions">
+          <a class="ext-dl-inline" href="./KeyDeck-v0.13.1.zip" download="KeyDeck-v0.13.1.zip">⬇ 拡張機能をダウンロード（無料）</a>
+          <a href="#howToUse">30秒導入手順を見る ↓</a>
+        </div>
       </div>
       <button class="btn btn-live capture-cta hidden" id="extStopBtn">■ キー変更を停止</button>
 
@@ -443,26 +463,34 @@
 
     <div class="guide-grid">
       <div class="guide-card recommended">
-        <span class="guide-badge">YouTube カラオケ（メイン）</span>
-        <h3>KeyDeck 拡張機能でキー変更する</h3>
-        <p class="guide-desc">Chrome 拡張機能を使うことで、共有ダイアログなしで YouTube のカラオケ伴奏を高音質にキー変更＆出力先切替できます。</p>
-        <ol class="steps">
+        <span class="guide-badge">YouTube カラオケ（メイン・先行版無料配布中）</span>
+        <h3>KeyDeck 拡張機能でキー変更する（約30秒で導入）</h3>
+        <p class="guide-desc">Chrome 拡張機能を使うことで、共有ダイアログなしで YouTube のカラオケ伴奏を高音質にキー変更＆出力先切替できます。現在 Chrome ウェブストア公開準備中のため、先行版（v0.13.1）を無料で直接配布しています。</p>
+        <ol class="steps" id="extInstallSteps">
           <li>
             <span class="step-num">1</span>
-            <div>Chrome ウェブストアから「KeyDeck」を追加<small>※初回のみ 1 クリックで導入（Chrome / Edge / Brave 共通）</small></div>
+            <div>下のボタンから <strong>KeyDeck-v0.13.1.zip</strong> をダウンロードして解凍（右クリック →「すべて展開」）</div>
           </li>
           <li>
             <span class="step-num">2</span>
-            <div>上の検索窓から曲を選んで再生し、<strong>ブラウザ右上の KeyDeck アイコン →「開始」</strong>をクリック<small>※ツールバーに見つからない場合はパズルアイコン（拡張機能）からピン留めすると便利です</small></div>
+            <div>
+              新しいタブのアドレスバーに <strong>chrome://extensions</strong> を貼り付けて開く
+              <div><button type="button" class="copy-chip" id="copyExtUrlBtn">📋 chrome://extensions をコピー</button></div>
+              <small>※Edge の場合は <code>edge://extensions</code> を開いてください</small>
+            </div>
           </li>
           <li>
             <span class="step-num">3</span>
-            <div>あとはこのページのボタンやセットリストで自由にキー変更！<small>曲を切り替えてもそのまま動作し、全画面表示・出力先切替にも対応します</small></div>
+            <div>右上の <strong>「デベロッパーモード」を ON</strong> にして、<strong>解凍したフォルダを画面へドラッグ＆ドロップ</strong><small>※「パッケージ化されていない拡張機能を読み込む」からフォルダを選んでもOK</small></div>
+          </li>
+          <li>
+            <span class="step-num">4</span>
+            <div>上の検索窓から曲を選んで再生し、<strong>ブラウザ右上の KeyDeck アイコン →「開始」</strong>をクリック！<small>※曲を切り替えてもそのまま動作し、全画面表示・出力先切替にも対応します</small></div>
           </li>
         </ol>
         <div class="guide-actions">
-          <a class="btn btn-accent" id="storeLinkBtn" href="#howToUse">Chrome ウェブストア（公開準備中）</a>
-          <span style="font-size:11.5px;color:var(--muted)" id="storeSubNote">公開後ここから 1 クリックで追加できます</span>
+          <a class="btn btn-accent" id="storeLinkBtn" href="./KeyDeck-v0.13.1.zip" download="KeyDeck-v0.13.1.zip">⬇ KeyDeck 拡張機能をダウンロード（v0.13.1 / 無料）</a>
+          <span style="font-size:11.5px;color:var(--muted)" id="storeSubNote">Chrome / Edge / Brave 対応 • ストア公開後は1クリック導入に対応予定</span>
         </div>
       </div>
 
