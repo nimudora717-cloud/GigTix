@@ -58,6 +58,119 @@
     /* MAIN */
     main { max-width: 1200px; margin: 0 auto; padding: 20px 20px 56px; }
 
+    /* MOBILE NOTICE (スマホ・タブレットのみ表示) */
+    .mobile-notice {
+      display: none;
+      margin-bottom: 14px; padding: 10px 14px; border-radius: 10px;
+      background: rgba(62,166,255,0.10); border: 1px solid rgba(62,166,255,0.28);
+      font-size: 12.5px; color: #dbeafe; line-height: 1.55;
+      align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    @media (max-width: 880px), (hover: none) and (pointer: coarse) {
+      .mobile-notice { display: flex; }
+    }
+    .mobile-notice strong { color: #fff; }
+    .mobile-notice button {
+      background: rgba(62,166,255,0.2); border: 1px solid rgba(62,166,255,0.45);
+      color: var(--accent); font: 600 12px inherit; padding: 5px 11px; border-radius: 999px; cursor: pointer;
+    }
+    .mobile-notice button:hover { background: rgba(62,166,255,0.32); }
+
+    /* COMPACT CONTROLS: SPEED, A-B, DETAILS, SETLIST TOOLS */
+    .mini-group {
+      margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+    }
+    .mini-head {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12.5px; color: var(--muted); margin-bottom: 6px;
+    }
+    .mini-head strong { color: var(--text); font-family: Consolas, monospace; }
+    .speed-presets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+    .speed-presets button, .ab-row button {
+      padding: 6px 4px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--surface2); color: var(--text); font: 500 11.5px inherit; cursor: pointer;
+    }
+    .speed-presets button:hover, .ab-row button:hover { background: var(--surface3); }
+    .speed-presets button.active, .ab-row button.active {
+      background: rgba(62,166,255,0.2); border-color: var(--accent); color: var(--accent); font-weight: 700;
+    }
+    .ab-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
+    .ab-info { font-size: 11px; color: var(--muted); margin-top: 5px; font-family: Consolas, monospace; }
+    .adv-details {
+      margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+    }
+    .adv-details summary {
+      cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--muted);
+      list-style: none; display: flex; align-items: center; justify-content: space-between;
+    }
+    .adv-details summary::-webkit-details-marker { display: none; }
+    .adv-details summary::after { content: '▾'; font-size: 12px; }
+    .adv-details[open] summary::after { content: '▴'; }
+    .adv-details[open] summary { color: var(--text); margin-bottom: 4px; }
+
+    .setlist-tools {
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    }
+    .tool-chip {
+      padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface2); color: var(--text); font: 500 11.5px inherit;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .tool-chip:hover { background: var(--surface3); border-color: #4a4a4a; }
+    .tool-chip.accent { border-color: rgba(62,166,255,0.45); color: var(--accent); background: rgba(62,166,255,0.1); }
+    .rights-box {
+      margin-top: 12px; padding: 12px 14px; border-radius: 10px;
+      background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+      font-size: 12px; color: var(--muted); line-height: 1.65;
+    }
+    .rights-box strong { color: var(--text); }
+
+    /* INTERACTIVE SPOTLIGHT TOUR */
+    .tour-backdrop {
+      position: fixed; inset: 0; z-index: 998; background: transparent;
+    }
+    .tour-highlight {
+      position: fixed; z-index: 999; pointer-events: none;
+      border-radius: 10px;
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.72), 0 0 24px rgba(62, 166, 255, 0.45);
+      transition: top .25s ease, left .25s ease, width .25s ease, height .25s ease;
+    }
+    .tour-popover {
+      position: fixed; z-index: 1001;
+      width: min(340px, calc(100vw - 24px));
+      background: #1b2230; border: 1px solid #355070; border-radius: 14px;
+      padding: 16px; color: var(--text);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+      transition: top .25s ease, left .25s ease;
+    }
+    .tour-step-tag {
+      display: inline-block; font-size: 11px; font-weight: 800;
+      color: var(--accent); background: rgba(62, 166, 255, 0.16);
+      padding: 2px 8px; border-radius: 999px; margin-bottom: 6px;
+    }
+    .tour-title { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+    .tour-body { font-size: 12.5px; color: #cbd5e1; line-height: 1.6; margin-bottom: 14px; }
+    .tour-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .tour-skip {
+      background: none; border: 0; color: var(--muted); font: 500 12px inherit; cursor: pointer;
+    }
+    .tour-skip:hover { color: var(--text); text-decoration: underline; }
+    .tour-nav { display: flex; gap: 6px; }
+    .tour-nav button {
+      height: 32px; padding: 0 12px; border-radius: 8px; border: 0;
+      font: 600 12px inherit; cursor: pointer;
+    }
+    .tour-prev { background: var(--surface2); color: var(--text); }
+    .tour-next { background: var(--accent); color: #0f0f0f; font-weight: 700; }
+    .help-btn {
+      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface2); color: var(--muted); font: 600 12px inherit; cursor: pointer;
+    }
+    .help-btn:hover { color: var(--text); border-color: #4a4a4a; }
+
     /* MODE TABS */
     .mode-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
     .tab-btn {
@@ -138,16 +251,50 @@
       font-size: 14px; font-weight: 700; color: var(--text);
       margin: 18px 0 8px; display: flex; align-items: center; justify-content: space-between;
     }
-    .setlist { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+    .setlist-search-row {
+      display: flex; gap: 6px; margin-bottom: 8px; align-items: center;
+    }
+    .setlist-search-row input {
+      flex: 1; height: 34px; padding: 0 12px; border-radius: 8px;
+      background: #121212; border: 1px solid var(--border); color: var(--text);
+      font: inherit; font-size: 12.5px; outline: none;
+    }
+    .setlist-search-row input:focus { border-color: var(--accent); }
+    .setlist-count { font-size: 11px; color: var(--muted); white-space: nowrap; }
+    .setlist { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
     .set-item {
-      display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+      display: flex; align-items: center; gap: 8px; padding: 8px 12px;
       background: var(--surface); border: 1px solid var(--border); border-radius: 8px; font-size: 13px;
     }
+    .set-item.playing { border-color: var(--accent); background: rgba(62,166,255,0.08); }
     .set-item .title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
     .set-item .title:hover { color: var(--accent); }
     .set-key { font-family: Consolas, monospace; font-weight: 700; color: var(--text); min-width: 32px; text-align: right; }
+    .set-act {
+      background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 6px; padding: 2px 7px; font-size: 11px; cursor: pointer;
+      text-decoration: none; white-space: nowrap;
+    }
+    .set-act:hover { color: var(--text); border-color: #4a4a4a; }
+    .set-act.has-url { color: var(--accent); border-color: rgba(62,166,255,0.35); }
     .set-del { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 15px; }
     .set-del:hover { color: var(--yt-red); }
+    .setlist-hit-banner {
+      margin-bottom: 12px; padding: 10px 12px; border-radius: 10px;
+      background: rgba(34,197,94,0.10); border: 1px solid rgba(34,197,94,0.32);
+      font-size: 12.5px; color: #dcfce7;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .setlist-hit-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .setlist-hit-list { display: flex; flex-direction: column; gap: 5px; }
+    .setlist-hit-item {
+      display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+      background: rgba(15,15,15,0.65); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 8px; cursor: pointer;
+    }
+    .setlist-hit-item:hover { border-color: var(--accent); }
 
     /* LOCAL DROPZONE */
     .dropzone {
@@ -330,9 +477,15 @@
 </header>
 
 <main>
+  <div class="mobile-notice">
+    <div>📱 <strong>スマホ・タブレットをご利用の方へ：</strong>YouTube のキー変更には <strong>PC 版 Chrome 拡張機能</strong> が必要です。スマホでは手元の音源を使う「ローカル音源」モードをご利用ください。</div>
+    <button type="button" id="mobileLocalJump">ローカル音源へ切替</button>
+  </div>
+
   <div class="mode-bar">
     <button class="tab-btn active" data-mode="youtube">YouTube カラオケ</button>
     <button class="tab-btn" data-mode="local">ローカル音源（MP3 / WAV）</button>
+    <button class="help-btn" id="openOnboardingBtn" type="button">？ 使い方</button>
     <span class="engine-pill" id="enginePill">キー変更 停止中</span>
   </div>
 
@@ -342,18 +495,32 @@
       <!-- YOUTUBE MODE -->
       <div id="paneYoutube">
         <div class="url-bar">
-          <input type="text" id="ytQuery" placeholder="曲名で検索（例：Butter-Fly カラオケ）または YouTube URL を貼り付け">
+          <input type="text" id="ytQuery" placeholder="YouTubeで検索、または URL を貼り付け">
           <button class="btn btn-primary" id="ytGo">検索 / 再生</button>
           <button class="btn" id="ytAdd">＋ 保存</button>
         </div>
 
+        <div class="setlist-hit-banner hidden" id="setlistHitBox"></div>
         <div class="search-results hidden" id="searchResults"></div>
 
         <div class="yt-wrap" id="ytWrap">
           <div class="yt-mount" id="ytPlayerMount">上の検索窓から曲名を検索するか、YouTube URL を貼り付けてください</div>
         </div>
 
-        <div class="section-h">セットリスト（曲ごとのキー記憶）</div>
+        <div class="section-h">
+          <span>セットリスト（曲ごとのキー記憶）</span>
+          <div class="setlist-tools">
+            <button type="button" class="tool-chip accent" id="shareSetlistBtn">🔗 URL共有</button>
+            <button type="button" class="tool-chip" id="exportSetlistBtn">📤 書き出し</button>
+            <button type="button" class="tool-chip" id="importSetlistBtn">📥 読込</button>
+            <a class="tool-chip" href="/lyrics-to-slides?from=keydeck" id="sendToSlidesBtn">🎤 歌詞スライドへ</a>
+            <input type="file" id="importSetlistFile" accept=".json,.txt" class="hidden">
+          </div>
+        </div>
+        <div class="setlist-search-row">
+          <input type="text" id="setlistSearch" placeholder="🔍 セトリ内を検索（曲名で絞り込み）">
+          <span class="setlist-count" id="setlistCount">0曲</span>
+        </div>
         <div class="setlist" id="setlist"></div>
       </div>
 
@@ -417,25 +584,32 @@
         <button data-k="5">+5</button>
       </div>
 
-      <div class="row">
-        <span>処理品質</span>
-        <select id="quality">
-          <option value="hq" selected>先読み AI（高音質）</option>
-          <option value="live">低遅延 v0.5</option>
-        </select>
+      <div class="mini-group">
+        <div class="mini-head">
+          <span>再生速度</span>
+          <strong id="speedOut">1.00x</strong>
+        </div>
+        <div class="speed-presets" id="speedPresets">
+          <button type="button" data-s="0.75">0.75x</button>
+          <button type="button" data-s="0.85">0.85x</button>
+          <button type="button" data-s="1" class="active">1.0x</button>
+          <button type="button" data-s="1.15">1.15x</button>
+          <button type="button" data-s="1.25">1.25x</button>
+          <button type="button" data-s="1.5">1.5x</button>
+        </div>
       </div>
-      <div class="hint" id="delayHint">内部遅延 約189ms（48 kHz時）</div>
 
-      <div class="row">
-        <span>分離モード</span>
-        <select id="protect">
-          <option value="0">オフ</option>
-          <option value="0.6">HPSS 弱め</option>
-          <option value="1">HPSS 標準</option>
-          <option value="2" selected>AI 分離 β・合成</option>
-          <option value="3">AI ドラムのみ</option>
-          <option value="4">AI 伴奏のみ</option>
-        </select>
+      <div class="mini-group">
+        <div class="mini-head">
+          <span>A-B 区間リピート</span>
+          <strong id="abStateLabel">OFF</strong>
+        </div>
+        <div class="ab-row">
+          <button type="button" id="abSetA">A点を設定</button>
+          <button type="button" id="abSetB">B点を設定</button>
+          <button type="button" id="abClear">解除</button>
+        </div>
+        <div class="ab-info" id="abInfo">再生中に A点 → B点 を押すとその区間を繰り返し再生します</div>
       </div>
 
       <div class="row">
@@ -444,11 +618,35 @@
       </div>
       <button class="link-btn" id="permBtn">出力デバイス名を取得（初回許可）</button>
 
-      <div class="row">
-        <span>出力レベル</span>
-        <strong id="dbOut" style="color:var(--text)">-3 dB</strong>
-      </div>
-      <input class="vol" type="range" id="dbRange" min="-18" max="0" value="-3">
+      <details class="adv-details">
+        <summary>詳細設定（音質・分離モード・出力レベル）</summary>
+        <div class="row">
+          <span>処理品質</span>
+          <select id="quality">
+            <option value="hq" selected>先読み AI（高音質）</option>
+            <option value="live">低遅延 v0.5</option>
+          </select>
+        </div>
+        <div class="hint" id="delayHint">内部遅延 約189ms（48 kHz時）</div>
+
+        <div class="row">
+          <span>分離モード</span>
+          <select id="protect">
+            <option value="0">オフ</option>
+            <option value="0.6">HPSS 弱め</option>
+            <option value="1">HPSS 標準</option>
+            <option value="2" selected>AI 分離 β・合成</option>
+            <option value="3">AI ドラムのみ</option>
+            <option value="4">AI 伴奏のみ</option>
+          </select>
+        </div>
+
+        <div class="row">
+          <span>出力レベル</span>
+          <strong id="dbOut" style="color:var(--text)">-3 dB</strong>
+        </div>
+        <input class="vol" type="range" id="dbRange" min="-18" max="0" value="-3">
+      </details>
 
       <div class="status" id="statusBox">上の検索窓から動画を選び、ブラウザ右上の KeyDeck 拡張アイコンから「開始」を押してください。</div>
     </aside>
@@ -522,6 +720,10 @@
       <strong>プライバシーについて：</strong>
       音声のキー変更処理はすべてお使いのパソコンのブラウザ内（オフラインDSP）で完結します。音声の録音やサーバーへの送信、個人情報の収集は一切行いません。
     </div>
+    <div class="rights-box">
+      <strong>配信・著作権に関するご注意：</strong>
+      YouTube 上のカラオケ音源や楽曲を歌配信・動画で使用する場合は、YouTube の利用規約、音源制作者（カラオケチャンネル等）の利用ルール、および各配信サイトの包括許諾（JASRAC・NexTone 等）をご確認のうえご利用ください。
+    </div>
 
     <div class="faq-list">
       <details>
@@ -551,7 +753,7 @@
 </main>
 
 <footer>
-  <div>© 2025 GigTix. All rights reserved.</div>
+  <div>© 2026 GigTix. All rights reserved.</div>
   <div style="margin-top:8px">
     <a href="/">トップ</a>
     <a href="/lyrics-to-slides">歌詞スライド変換</a>
@@ -559,6 +761,23 @@
     <a href="/contact.html">お問い合わせ</a>
   </div>
 </footer>
+
+<!-- インタラクティブ スポットライトツアー -->
+<div class="tour-backdrop hidden" id="tourBackdrop"></div>
+<div class="tour-highlight hidden" id="tourHighlight"></div>
+<div class="tour-popover hidden" id="tourPopover" role="dialog" aria-live="polite">
+  <div class="tour-step-tag" id="tourStepTag">STEP 1 / 4</div>
+  <div class="tour-title" id="tourTitle"></div>
+  <div class="tour-body" id="tourBody"></div>
+  <div class="tour-foot">
+    <button type="button" class="tour-skip" id="tourSkipBtn">スキップ</button>
+    <div class="tour-nav">
+      <button type="button" class="tour-prev hidden" id="tourPrevBtn">← 戻る</button>
+      <button type="button" class="tour-next" id="tourNextBtn">次へ →</button>
+    </div>
+  </div>
+</div>
+
 <script src="https://www.youtube.com/iframe_api"></script>
 <script src="./app.js"></script>
 </body>

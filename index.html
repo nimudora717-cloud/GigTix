@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GigTix | 歌配信・音楽クリエイター向け無料ツール＆Noteまとめ</title>
-  <meta name="description" content="GigTixは歌配信・カラオケ練習・音楽活動に役立つ無料Webツール（リアルタイムキー変更KeyDeck・歌詞スライド自動変換）と解説Noteをまとめたクリエイター向けサイトです。">
+  <title>GigTix | 歌配信・音楽クリエイター向け無料Webツール</title>
+  <meta name="description" content="GigTixは歌配信・カラオケ練習・音楽活動に役立つ無料Webツール（リアルタイムキー変更KeyDeck・歌詞スライド自動変換）を提供するクリエイター向けサイトです。">
   <meta name="keywords" content="KeyDeck,キー変更,カラオケ,歌配信,歌詞スライド,プロンプター,無料ツール,GigTix">
   <meta property="og:title" content="GigTix | 歌配信・音楽クリエイター向け無料ツール＆Noteまとめ">
   <meta property="og:description" content="リアルタイムキー変更ツールKeyDeck・歌詞スライド自動作成ツールを無料公開中。音楽・配信ノウハウのNoteも集約。">
@@ -205,6 +205,27 @@
     }
     .ad-mid-label { font-size: 9px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
 
+    /* ── CHANGELOG & NOTICE ── */
+    #changelog { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .changelog-list {
+      margin-top: 24px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .changelog-item {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 18px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+    }
+    .changelog-date {
+      font-family: Consolas, monospace; font-size: 12px; font-weight: 700;
+      color: var(--accent); min-width: 92px;
+    }
+    .changelog-text { font-size: 13px; color: var(--text); flex: 1; }
+    .rights-notice {
+      margin-top: 28px; padding: 16px 20px; border-radius: 12px;
+      background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+      font-size: 12.5px; color: var(--muted); line-height: 1.75;
+    }
+    .rights-notice strong { color: var(--white); }
+
     /* ── FOOTER ── */
     footer { background: var(--surface); padding: 40px 32px 28px; }
     .footer-inner { max-width: 1080px; margin: 0 auto; }
@@ -252,16 +273,16 @@
     <a href="#tools">無料ツール</a>
     <a href="/keydeck">KeyDeck</a>
     <a href="/lyrics-to-slides">歌詞スライド</a>
-    <a href="#notes">Note</a>
+    <a href="#changelog">更新履歴</a>
     <a href="contact.html">お問い合わせ</a>
   </div>
   <a class="nav-cta" href="/keydeck">KeyDeckを使う →</a>
 </nav>
 
 <section class="hero">
-  <div class="hero-tag">Free Creator Tools &amp; Notes</div>
+  <div class="hero-tag">Free Creator Tools</div>
   <h1>TOOLS FOR <em>CREATORS.</em></h1>
-  <p class="hero-sub">歌配信・カラオケ練習・音楽制作にすぐ使えるブラウザ完結の無料ツールと、実践ノウハウをまとめた Note を集約しています。</p>
+  <p class="hero-sub">歌配信・カラオケ練習・ライブ演出にすぐ使えるブラウザ完結の無料 Web ツールを提供しています。</p>
   <div class="hero-btns">
     <a class="btn-primary" href="/keydeck">🎹 KeyDeck（キー変更）を使う</a>
     <a class="btn-ghost" href="/lyrics-to-slides">🎤 歌詞スライドを作る</a>
@@ -281,9 +302,9 @@
         <p style="font-size:14px;color:var(--muted);line-height:1.8">AIドラム分離を搭載した歌配信・カラオケ向けキー変更＆出力先切替ツール。ドラムの音程を保ったまま半音単位で自然に移調できます。</p>
         <ul class="tool-features">
           <li>AIドラム分離でドラム音程を保ったまま ±12 半音移調</li>
+          <li>速度調整・A-B 区間リピートで練習・カラオケに最適</li>
           <li>出力先デバイス切替（Voicemeeter / VB-Cable / オーディオIF等）</li>
-          <li>YouTube カラオケ（拡張連携）＆ローカル MP3/WAV 両対応</li>
-          <li>曲ごとのキー自動記憶・セットリスト保存</li>
+          <li>セットリスト URL 共有・書き出し＆歌詞スライドツールと双方向連携</li>
         </ul>
         <a class="btn-primary" href="/keydeck" style="margin-top:6px;width:fit-content">KeyDeckを使ってみる →</a>
       </div>
@@ -302,10 +323,10 @@
         <div class="tool-title">歌詞スライド<span>変換ツール</span></div>
         <p style="font-size:14px;color:var(--muted);line-height:1.8">歌詞をコピペするだけで、ライブ・合唱・配信で使える PowerPoint スライドを自動生成。API 不要・登録不要で完全無料。</p>
         <ul class="tool-features">
-          <li>ブロック自動分割（Aメロ・サビ・間奏など）</li>
-          <li>デュエット・合唱パートカラー＆太字・サイズ調整</li>
+          <li>ブロック自動分割（Aメロ・サビ・間奏など）＆入力内容の自動保存</li>
+          <li>デュエット・合唱パートカラー＆太字・サイズ・縁取り調整</li>
           <li>繰り返し歌詞の回数バッジ＆次の歌詞プレビュー</li>
-          <li>複数曲まとめて PowerPoint / ZIP ダウンロード</li>
+          <li>KeyDeck セットリスト連携＆複数曲まとめて PowerPoint / ZIP 出力</li>
         </ul>
         <a class="btn-primary" href="/lyrics-to-slides" style="margin-top:6px;width:fit-content">歌詞スライドを作る →</a>
       </div>
@@ -324,32 +345,31 @@
   </div>
 </section>
 
-<!-- NOTES -->
-<section id="notes">
-  <div class="section-inner">
-    <div class="section-label">Notes &amp; Guides</div>
-    <h2 class="section-title">Note・ノウハウまとめ</h2>
-    <p class="section-desc">ツールの使い方や歌配信の音声ルーティング、機材・制作メモなどの Note 記事を順次ここにまとめていきます。</p>
+<!-- Note セクションは記事公開後に再表示します -->
 
-    <div class="notes-grid">
-      <a class="note-card" href="/keydeck">
-        <span class="note-tag">歌配信・音響</span>
-        <div class="note-title">YouTube カラオケをリアルタイムでキー変更して Voicemeeter へ送る方法</div>
-        <div class="note-desc">KeyDeck 拡張機能と出力先切替を使って、配信に乗せるカラオケ音源だけ別系統へルーティングする手順。</div>
-        <div class="note-meta">ツールを開く →</div>
-      </a>
-      <a class="note-card" href="/lyrics-to-slides">
-        <span class="note-tag">歌詞・演出</span>
-        <div class="note-title">歌詞コピペだけで見やすいプロンプター用スライドを数分で作るコツ</div>
-        <div class="note-desc">デュエット色分け・改行バランス・次の歌詞プレビューを活用した視認性の高いスライド作成ガイド。</div>
-        <div class="note-meta">ツールを開く →</div>
-      </a>
-      <div class="note-card" style="cursor:default">
-        <span class="note-tag">Note 記事</span>
-        <div class="note-title">今後の Note 記事を順次追加予定</div>
-        <div class="note-desc">公開した note 記事のリンクをこのセクションに追加していくことで、ツールと記事を行き来できるハブになります。</div>
-        <div class="note-meta" style="color:var(--muted)">Coming Soon</div>
+<!-- CHANGELOG & RIGHTS NOTICE -->
+<section id="changelog">
+  <div class="section-inner">
+    <div class="section-label">Updates</div>
+    <h2 class="section-title">更新履歴</h2>
+    <div class="changelog-list">
+      <div class="changelog-item">
+        <span class="changelog-date">2026-12-22</span>
+        <span class="changelog-text">KeyDeck に速度調整・A-B区間リピート・セットリストURL共有＆書き出しを追加。歌詞スライドとのセットリスト連携・自動保存・広告整理に対応。</span>
       </div>
+      <div class="changelog-item">
+        <span class="changelog-date">2026-12-22</span>
+        <span class="changelog-text">KeyDeck 拡張機能（v0.13.1）の先行版 ZIP 直接ダウンロードと30秒導入ガイドを公開。</span>
+      </div>
+      <div class="changelog-item">
+        <span class="changelog-date">2026-06-03</span>
+        <span class="changelog-text">GigTix 公開（KeyDeck リアルタイムキー変更・歌詞スライド自動変換ツール）。</span>
+      </div>
+    </div>
+
+    <div class="rights-notice">
+      <strong>著作権・配信利用に関するご注意：</strong>
+      YouTube 上の音源や市販楽曲の歌詞を歌配信・ライブ・イベント等で使用する場合は、各配信プラットフォームの包括許諾（JASRAC・NexTone 等）、音源制作者の利用規約、および YouTube の利用規約をご確認のうえ、ご自身の責任でご利用ください。当ツールはブラウザ内での表示・音声加工補助のみを提供し、音源や歌詞の配布・保存は行いません。
     </div>
   </div>
 </section>
@@ -360,14 +380,14 @@
     <div class="footer-top">
       <div class="footer-brand">
         <div class="logo">GIG<span>TIX</span></div>
-        <div class="footer-tagline">歌配信・音楽クリエイター向け無料ツール＆Noteまとめ</div>
+        <div class="footer-tagline">歌配信・音楽クリエイター向け無料 Web ツール</div>
       </div>
       <div class="footer-links">
         <div class="footer-col">
           <h4>無料ツール</h4>
           <a href="/keydeck">KeyDeck（キー変更）</a>
           <a href="/lyrics-to-slides">歌詞スライド変換</a>
-          <a href="#notes">Note・ガイド</a>
+          <a href="#changelog">更新履歴</a>
         </div>
         <div class="footer-col">
           <h4>サポート</h4>
@@ -377,7 +397,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div class="footer-copy">© 2025 GigTix. All rights reserved.</div>
+      <div class="footer-copy">© 2026 GigTix. All rights reserved.</div>
       <div style="display:flex;gap:20px">
         <a href="privacy.html" style="font-size:12px;color:var(--muted);text-decoration:none">プライバシーポリシー</a>
         <a href="contact.html" style="font-size:12px;color:var(--muted);text-decoration:none">お問い合わせ</a>

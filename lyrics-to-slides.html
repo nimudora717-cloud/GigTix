@@ -403,11 +403,14 @@
     }
     .line-sz-btn:hover { color: var(--amber); border-color: var(--amber); }
     .line-sz-input {
-      width: 34px; background: rgba(0,0,0,.3); border: 1px solid var(--border);
+      width: 42px; background: rgba(0,0,0,.3); border: 1px solid var(--border);
       color: var(--amber); font-size: 11px; font-weight: 700;
       text-align: center; border-radius: 4px; padding: 1px 2px;
       font-family: inherit;
+      -moz-appearance: textfield; appearance: textfield;
     }
+    .line-sz-input::-webkit-inner-spin-button,
+    .line-sz-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     .line-sz-input:focus { outline: none; border-color: var(--amber); }
     .line-sz-input::placeholder { color: var(--muted); font-weight: 400; }
     .line-outline-btn {
@@ -514,6 +517,7 @@
       color: var(--muted); border-radius: 8px; cursor: pointer;
       font-family: inherit; transition: all .15s;
       display: flex; flex-direction: column; align-items: center; gap: 3px;
+      white-space: nowrap;
     }
     .preset-btn:hover { border-color: var(--border-hi); color: var(--text); }
     .preset-btn.active { border-color: var(--amber); color: var(--amber); background: rgba(62,166,255,.05); }
@@ -567,10 +571,11 @@
     .next-preview-settings { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
     .count-select-row { display: flex; gap: 5px; }
     .count-opt {
-      flex: 1; padding: 6px 4px; font-size: 11px; font-weight: 700;
+      flex: 1; padding: 6px 6px; font-size: 11px; font-weight: 700;
       background: var(--surface); border: 1px solid var(--border);
       color: var(--muted); border-radius: 8px; cursor: pointer;
       font-family: inherit; transition: all .15s; text-align: center;
+      white-space: nowrap;
     }
     .count-opt.active { border-color: var(--amber); color: var(--amber); background: rgba(62,166,255,.05); }
     .count-opt:hover:not(.active) { border-color: var(--border-hi); color: var(--text); }
@@ -595,10 +600,21 @@
       animation: modalIn .25s cubic-bezier(.34,1.56,.64,1);
     }
     @keyframes modalIn { from { opacity:0; transform:scale(.92) translateY(16px); } to { opacity:1; transform:none; } }
+    .modal-header-row {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px;
+    }
     .modal-title {
       font-size: 14px; font-weight: 700; color: var(--muted);
-      letter-spacing: .8px; text-transform: uppercase; margin-bottom: 14px;
+      letter-spacing: .8px; text-transform: uppercase; margin-bottom: 0;
     }
+    .modal-close-btn {
+      background: rgba(255,255,255,.06); border: 1px solid var(--border);
+      color: var(--muted); width: 28px; height: 28px; border-radius: 8px;
+      cursor: pointer; font-size: 14px; display: grid; place-items: center;
+      transition: background .15s, color .15s;
+    }
+    .modal-close-btn:hover { background: rgba(255,255,255,.14); color: var(--text); }
     .modal-ad-area {
       width: 100%; min-height: 160px; background: rgba(255,255,255,.03);
       border: 1px dashed var(--border-hi); border-radius: 12px;
@@ -646,6 +662,53 @@
       padding: 3px 10px; border-radius: 100px;
       letter-spacing: .3px; margin-top: 2px;
     }
+
+    .affiliate-pr-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 8px; font-size: 11px; color: var(--muted); flex-wrap: wrap;
+    }
+    .affiliate-pr-badge {
+      display: inline-block; padding: 1px 7px; border-radius: 999px;
+      background: rgba(62,166,255,.16); border: 1px solid rgba(62,166,255,.4);
+      color: var(--amber); font-size: 10px; font-weight: 800; letter-spacing: .6px;
+    }
+    .affiliate-assoc-note {
+      font-size: 10.5px; color: var(--muted); text-align: center;
+      margin: -10px 0 14px; line-height: 1.5;
+    }
+    .sync-toolbar {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      margin-left: auto;
+    }
+    .sync-btn {
+      padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border-hi);
+      background: var(--card); color: var(--text); font: 600 11.5px inherit;
+      cursor: pointer; white-space: nowrap; transition: border-color .15s, background .15s;
+    }
+    .sync-btn:hover { border-color: var(--amber); background: rgba(62,166,255,.1); }
+    .autosave-badge {
+      font-size: 11px; color: #6ee787; background: rgba(34,197,94,.12);
+      border: 1px solid rgba(34,197,94,.3); padding: 4px 10px; border-radius: 999px;
+      white-space: nowrap;
+    }
+    .site-footer {
+      border-top: 1px solid var(--border); padding: 24px 28px 32px;
+      background: var(--surface); font-size: 12px; color: var(--muted);
+    }
+    .site-footer-inner {
+      max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px;
+    }
+    .rights-notice-box {
+      padding: 12px 16px; border-radius: 10px;
+      background: rgba(255,255,255,.03); border: 1px solid var(--border);
+      line-height: 1.7; font-size: 12px; color: var(--muted);
+    }
+    .rights-notice-box strong { color: var(--text); }
+    .site-footer-meta {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .site-footer-meta a { color: var(--muted); text-decoration: none; margin-left: 14px; }
+    .site-footer-meta a:hover { color: var(--text); }
 
     /* カウントダウン + ダウンロードボタン */
     .modal-footer { display: flex; align-items: center; gap: 12px; }
@@ -763,15 +826,14 @@
     <a href="/contact.html">お問い合わせ</a>
   </nav>
 </header>
-<div class="top-ad-bar">
-  <span>AD</span>
-  <a href="https://rpx.a8.net/svt/ejp?a8mat=4B5N42+CYRV1U+2HOM+686ZL&rakuten=y&a8ejpredirect=http%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2F0ea62065.34400275.0ea62066.204f04c0%2Fa26060320986_4B5N42_CYRV1U_2HOM_686ZL%3Fpc%3Dhttp%253A%252F%252Fwww.rakuten.co.jp%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252F" rel="nofollow"><img src="https://hbb.afl.rakuten.co.jp/hsb/0eb4bbc0.254a14a3.0eb4bbaa.95151395/" border="0" style="max-width:100%;display:block"></a><img border="0" width="1" height="1" src="https://www13.a8.net/0.gif?a8mat=4B5N42+CYRV1U+2HOM+686ZL" alt="">
-</div>
 
 <!-- インタースティシャル広告モーダル -->
 <div class="modal-overlay" id="dlModal">
   <div class="modal-box">
-    <div class="modal-title">ダウンロードの準備</div>
+    <div class="modal-header-row">
+      <div class="modal-title">ダウンロードの準備</div>
+      <button class="modal-close-btn" onclick="closeDownloadModal()" title="閉じる" aria-label="閉じる">✕</button>
+    </div>
 
     <!-- 広告 -->
     <div class="modal-ad-area" id="modalAdSlot">
@@ -781,25 +843,24 @@
       <img border="0" width="1" height="1" src="https://www13.a8.net/0.gif?a8mat=4B5N42+CYRV1U+2HOM+656YP" alt="">
     </div>
 
-    <!-- アフィリエイトカード -->
+    <!-- アフィリエイトカード（音楽・配信機材のみ） -->
+    <div class="affiliate-pr-head">
+      <span><span class="affiliate-pr-badge">PR</span> おすすめ配信・ボーカル機材</span>
+      <span>Amazon リンク</span>
+    </div>
     <div class="modal-affiliate">
-      <!-- ★Amazonアソシエイトリンクに差し替える★ -->
-      <a class="affiliate-card" href="https://amzn.to/40ZyHuH" target="_blank" rel="noopener" id="affiliateLink1">
+      <a class="affiliate-card" href="https://amzn.to/40ZyHuH" target="_blank" rel="noopener sponsored" id="affiliateLink1">
         <img src="https://images-na.ssl-images-amazon.com/images/P/B0CCSVYWMH.09.LZZZZZZZ.jpg" alt="マイク">
         <span class="affiliate-label">SHURE SM7B<br>マイク</span>
-        <span class="affiliate-btn">Amazonで見る</span>
+        <span class="affiliate-btn">Amazonで見る（PR）</span>
       </a>
-      <a class="affiliate-card" href="https://amzn.to/3O0hUVq" target="_blank" rel="noopener" id="affiliateLink2">
+      <a class="affiliate-card" href="https://amzn.to/3O0hUVq" target="_blank" rel="noopener sponsored" id="affiliateLink2">
         <img src="https://images-na.ssl-images-amazon.com/images/P/B0815V2N4X.09.LZZZZZZZ.jpg" alt="インターフェース">
         <span class="affiliate-label">MOTU M2<br>オーディオI/F</span>
-        <span class="affiliate-btn">Amazonで見る</span>
-      </a>
-      <a class="affiliate-card" href="https://amzn.to/4dRcy9k" target="_blank" rel="noopener" id="affiliateLink3">
-        <img src="https://images-na.ssl-images-amazon.com/images/P/B0BYDPL5LD.09.LZZZZZZZ.jpg" alt="お茶">
-        <span class="affiliate-label">綾鷹 茶葉のあまみ<br>525ml</span>
-        <span class="affiliate-btn">Amazonで見る</span>
+        <span class="affiliate-btn">Amazonで見る（PR）</span>
       </a>
     </div>
+    <div class="affiliate-assoc-note">※Amazon のアソシエイトとして、GigTix は適格販売により収入を得ています。</div>
 
     <!-- カウントダウン + ダウンロードボタン -->
     <div class="modal-footer">
@@ -875,14 +936,6 @@
         <span>⚡</span> 自動解析（無料・即時）
       </button>
       <div class="status" id="parseStatus"></div>
-    </div>
-
-    <!-- AD SLOT: Between Step1 and Step2 -->
-    <div id="ad-mid" style="background:rgba(255,255,255,.03);border-radius:12px;padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:80px;gap:6px">
-      <span style="font-size:10px;color:#5a5a88;letter-spacing:.8px;text-transform:uppercase">Advertisement</span>
-      <a href="https://rpx.a8.net/svt/ejp?a8mat=4B5N42+CYRV1U+2HOM+656YP&rakuten=y&a8ejpredirect=http%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2F0ea62065.34400275.0ea62066.204f04c0%2Fa26060320986_4B5N42_CYRV1U_2HOM_656YP%3Fpc%3Dhttp%253A%252F%252Fwww.rakuten.co.jp%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252F" rel="nofollow">
-      <img src="https://hbb.afl.rakuten.co.jp/hsb/0ec09ba3.bc2429d5.0eb4bbaa.95151395/" border="0" style="max-width:100%;"></a>
-      <img border="0" width="1" height="1" src="https://www13.a8.net/0.gif?a8mat=4B5N42+CYRV1U+2HOM+656YP" alt="">
     </div>
 
     <!-- Step 2 -->
@@ -1139,6 +1192,24 @@
   </div>
 </div>
 
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <div class="rights-notice-box">
+      <strong>著作権・配信利用に関するご注意：</strong>
+      市販楽曲の歌詞を配信・ライブ・イベント等のプロンプターや画面表示に使用する場合は、各配信プラットフォームの包括許諾（JASRAC・NexTone 等）および権利者の利用条件をご確認のうえご利用ください。入力された歌詞はすべてお使いのブラウザ内でのみ処理・自動保存され、外部サーバーへは送信されません。
+    </div>
+    <div class="site-footer-meta">
+      <span>© 2026 GigTix. All rights reserved.</span>
+      <div>
+        <a href="/">トップ</a>
+        <a href="/keydeck">KeyDeck</a>
+        <a href="/privacy.html">プライバシーポリシー</a>
+        <a href="/contact.html">お問い合わせ</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
 <script>
 // ═══════════════════════════════════════════════
 // 自己完結型 PPTX ジェネレーター（外部ライブラリ不要）
@@ -1356,7 +1427,6 @@ function buildPptxBytes(songData, design) {
         (partDisplayMode === 'text'      && validLines.some(l => (l.parts||[]).length > 1)) ||
         (partDisplayMode === 'bg'        && validLines.some(l => (l.parts||[]).length > 1))
       );
-      console.log('[デバッグ] needPerLine:', needPerLine, 'partDisplayMode:', partDisplayMode, 'partsEnabled:', partsEnabled);
 
       if (!needPerLine) {
         // ── 通常：1つのテキストボックスに全行 ──
@@ -1365,10 +1435,7 @@ function buildPptxBytes(songData, design) {
           const isBold    = line.bold !== false;
           let col = txHex; let underline = false; let bgColor = null;
           if (partsEnabled && lineParts.length > 0) {
-            if (partDisplayMode === 'text') {
-              col = (parts[lineParts[0]]?.color || '#'+txHex).replace('#','');
-            } else if (partDisplayMode === 'underline') {
-              underline = true;
+            if (partDisplayMode === 'text' || partDisplayMode === 'underline') {
               col = (parts[lineParts[0]]?.color || '#'+txHex).replace('#','');
             } else if (partDisplayMode === 'bg') {
               bgColor = parts[lineParts[0]]?.color || null;
@@ -1398,7 +1465,6 @@ function buildPptxBytes(songData, design) {
         // 縁取り設定：行ごとのoutlineフラグ＋スライダーが0より大きい場合のみ
         const { size: olSz, color: olCol } = getOutline();
         const hasAnyOutline = olSz > 0 && lyricLines.some(l => l.outline);
-        console.log('[縁取りデバッグ] olSz:', olSz, 'lyricLines outline flags:', lyricLines.map(l=>({text:l.text.slice(0,6), outline:l.outline})), 'hasAnyOutline:', hasAnyOutline);
 
         if (hasAnyOutline) {
           const result = makeBoxWithOutline(id, inch(mainX), inch(mainY), inch(mainW), inch(mainH),
@@ -1412,7 +1478,6 @@ function buildPptxBytes(songData, design) {
       } else {
         // ── 複数パート下線モード：行ごとに個別テキストボックス＋色付き矩形下線 ──
         const { size: olSz, color: olCol } = getOutline();
-        console.log('[デバッグ needPerLine] olSz:', olSz);
         // 行の高さ計算（インチ）
         const lineHIn  = optFs / 72 * getLineSpacing();
         const ulThickIn = 0.02;              // 1本の太さ
@@ -1611,6 +1676,7 @@ function showDownloadModal(downloadFn, label) {
   const progEl = document.getElementById('cdProgress');
   const circumference = 113; // 2π×18
   numEl.textContent = remaining;
+  progEl.style.stroke = '';
   progEl.style.strokeDashoffset = circumference;
 
   clearInterval(_cdTimer);
@@ -1637,12 +1703,19 @@ function execDownload() {
   _pendingDownload = null;
 }
 
+function closeDownloadModal() {
+  document.getElementById('dlModal').classList.remove('show');
+  clearInterval(_cdTimer);
+  _pendingDownload = null;
+}
+
 // モーダル外クリックで閉じる（カウント中でも閉じられるが dl は実行しない）
 document.getElementById('dlModal').addEventListener('click', function(e) {
-  if (e.target === this) {
-    this.classList.remove('show');
-    clearInterval(_cdTimer);
-    _pendingDownload = null;
+  if (e.target === this) closeDownloadModal();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('dlModal').classList.contains('show')) {
+    closeDownloadModal();
   }
 });
 
@@ -1655,16 +1728,18 @@ async function generatePPTX() {
 
   const design = readDesign();
   const title  = s.title || '無題';
+  const safeTitle = title.replace(/[\/\\:*?"<>|]/g, '_');
+  const totalSlides = units.length + 1 + (partsEnabled && parts.length > 0 ? 1 : 0);
 
   showDownloadModal(() => {
     try {
       const bytes = buildPptxBytes({ title, artist: s.artist, units }, design);
-      triggerDownload(bytes, `${title}.pptx`);
-      setStatus('downloadStatus', `✅ "${title}.pptx" をダウンロードしました（${units.length+1}枚）`, 'ok');
+      triggerDownload(bytes, `${safeTitle}.pptx`);
+      setStatus('downloadStatus', `✅ "${safeTitle}.pptx" をダウンロードしました（${totalSlides}枚）`, 'ok');
     } catch(e) {
       setStatus('downloadStatus','❌ 生成に失敗しました: '+e.message,'err');
     }
-  }, `${title}.pptx をダウンロード`);
+  }, `${safeTitle}.pptx をダウンロード`);
 }
 
 // 全曲まとめてダウンロード
@@ -1873,7 +1948,7 @@ function openSlideModal() {
       const lps = line.parts || [];
       let col = txHex;
       if (partsEnabled && lps.length > 0 && parts[lps[0]]) col = parts[lps[0]].color;
-      return { t: line.text, color: col, sz: optFs, bold: line.bold !== false, lineParts: lps, outline: line.outline === true };
+      return { t: line.text, color: col, sz: line.fontSize || optFs, bold: line.bold !== false, lineParts: lps, outline: line.outline === true };
     });
 
     let nextText = null;
@@ -1901,13 +1976,17 @@ function closeSlideModal() {
   document.getElementById('slidePreviewModal').classList.remove('show');
 }
 
-function navigateSlide(dir) {
+function goToSlide(targetIdx) {
   const n = _previewSlides.length;
-  _previewCurrent = (_previewCurrent + dir + n) % n;
+  if (!n) return;
+  _previewCurrent = ((targetIdx % n) + n) % n;
   renderPreviewSlide(_previewCurrent);
-  // サムネイルのアクティブ更新
   document.querySelectorAll('.slide-thumb').forEach((el, i) => el.classList.toggle('active', i === _previewCurrent));
   document.querySelector(`.slide-thumb:nth-child(${_previewCurrent + 1})`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+}
+
+function navigateSlide(dir) {
+  goToSlide(_previewCurrent + dir);
 }
 
 function renderPreviewSlide(idx) {
@@ -1934,9 +2013,10 @@ function renderPreviewSlide(idx) {
     const lyricsHtml = s.lines.map(l => {
       const lps  = l.lineParts || [];
       const fw   = l.bold !== false ? 700 : 400;
-      let spanStyle = `font-size:${pxSize}px;font-weight:${fw};`;
+      const linePx = Math.max(10, (l.sz || maxSz) * 1.2);
+      let spanStyle = `font-size:${linePx}px;font-weight:${fw};`;
       // 行ごと縁取り（outline フラグがある行のみ）
-      if (olSz) spanStyle += `-webkit-text-stroke:${olSz}px ${olCol};paint-order:stroke fill;`;
+      if (olSz && l.outline) spanStyle += `-webkit-text-stroke:${olSz}px ${olCol};paint-order:stroke fill;`;
       if (partsEnabled && lps.length > 0) {
         if (lps.length === 1) {
           // 1パート：文字色変更のみ
@@ -1962,8 +2042,13 @@ function renderPreviewSlide(idx) {
     const nextHtml = s.nextText
       ? `<div class="slide-frame-next" style="color:${s.nextColor};font-size:${Math.max(9,Math.round(pxSize*0.38))}px">${esc(s.nextText)}</div>`
       : '';
+    const badgePosStyle = lyricsRepeatPos === 'br'
+      ? 'bottom:3%;right:3%'
+      : lyricsRepeatPos === 'tl'
+        ? 'top:3%;left:3%'
+        : 'top:3%;right:3%';
     const badgeHtml = s.badge
-      ? `<div class="slide-frame-badge" style="background:${s.badgeColor};color:#000;font-size:${Math.max(10,Math.round(pxSize*0.35))}px;top:3%;right:3%">${esc(s.badge)}</div>`
+      ? `<div class="slide-frame-badge" style="background:${s.badgeColor};color:#000;font-size:${Math.max(10,Math.round(pxSize*0.35))}px;${badgePosStyle}">${esc(s.badge)}</div>`
       : '';
     frame.innerHTML = `
       <div class="slide-frame-lyrics">${lyricsHtml}</div>
@@ -1982,7 +2067,7 @@ function renderSlideThumbs() {
   const thumbs = document.getElementById('slideThumbs');
   thumbs.innerHTML = _previewSlides.map((s, i) => {
     const label = s.isTitle ? '♪ ' + (s.lines[0]?.t.slice(0,12) || '---') : s.lines.map(l=>l.t).join(' ').slice(0,22);
-    return `<div class="slide-thumb ${i===0?'active':''}" onclick="navigateSlide(${i - _previewCurrent})"
+    return `<div class="slide-thumb ${i===0?'active':''}" onclick="goToSlide(${i})"
       style="background:${s.bg};color:${s.lines[0]?.color||'#fff'}">
       ${esc(label)}
     </div>`;
@@ -2018,8 +2103,11 @@ function loadSong(idx) {
   document.getElementById('artistName').value  = s.artist  || '';
   document.getElementById('lyricsInput').value = s.lyricsRaw || '';
   blocks = JSON.parse(JSON.stringify(s.blocks || []));
+  activeBlockIdx = 0;
+  activeLineIdx  = 0;
   renderBlocks();
   updateSlideCount();
+  updatePreview();
   setStatus('parseStatus', '');
   setStatus('downloadStatus', '');
 }
@@ -2036,7 +2124,13 @@ function renderSongTabs() {
       <span class="song-tab-name" title="${esc(name)}">${esc(name)}</span>${del}
     </button>`;
   }).join('') +
-  `<button class="song-tab-add" onclick="addSong()">＋ 曲を追加</button>`;
+  `<button class="song-tab-add" onclick="addSong()">＋ 曲を追加</button>` +
+  `<div class="sync-toolbar">` +
+  `<span class="autosave-badge" id="autosaveBadge" title="入力内容はブラウザに自動保存され、次回開いたときに続きから再編集できます">💾 自動保存中（再編集OK）</span>` +
+  `<button type="button" class="sync-btn" onclick="importFromKeyDeck()" title="KeyDeck のセットリストから曲タブを一括作成">🎹 KeyDeckから読込</button>` +
+  `<button type="button" class="sync-btn" onclick="exportToKeyDeck()" title="現在の曲リストを KeyDeck のセットリストへ送る">🎹 KeyDeckへ送る</button>` +
+  `<button type="button" class="sync-btn" onclick="resetAllSavedData()" title="自動保存された入力内容を初期化">🗑 初期化</button>` +
+  `</div>`;
 
   // バッジ更新
   const badge = document.getElementById('songsCountBadge');
@@ -2056,11 +2150,14 @@ function addSong() {
   songs.push({ title: '', artist: '', lyricsRaw: '', blocks: [] });
   currentSongIdx = songs.length - 1;
   blocks = [];
+  activeBlockIdx = 0;
+  activeLineIdx  = 0;
   document.getElementById('songTitle').value   = '';
   document.getElementById('artistName').value  = '';
   document.getElementById('lyricsInput').value = '';
   renderBlocks();
   updateSlideCount();
+  updatePreview();
   setStatus('parseStatus', '');
   setStatus('downloadStatus', '');
   renderSongTabs();
@@ -2145,6 +2242,7 @@ function formatLyricsRepeatBadge(idx, total) {
   if (lyricsRepeatFmt === 'circle') return CIRCLE_NUMS[Math.min(idx-1, CIRCLE_NUMS.length-1)];
   return `${idx}回目`;
 }
+let repeatCountEnabled = false;
 let repeatFmt = 'jp';
 
 // ═══════════════════════════════════════════════
@@ -2607,10 +2705,15 @@ const LABEL_KEYWORD_RE = new RegExp(
 );
 
 function detectLabel(line) {
-  const t = line.trim();
-  // 音楽用語のみの行だけラベルとして認識（それ以外の文字が混じっていれば歌詞）
+  let t = line.trim();
+  if (!t) return null;
+  // 前後の括弧・記号・末尾コロンを除去してから既知の音楽用語と照合
+  t = t.replace(/^[\[\]【】()（）「」『』<>＜＞■◆●★☆・#\-\s]+/, '')
+       .replace(/[\[\]【】()（）「」『』<>＜＞:：\-\s]+$/, '')
+       .trim();
+  if (!t) return null;
   const m = t.match(LABEL_KEYWORD_RE);
-  return m ? m[1].trim() : null;
+  return m ? t : null;
 }
 
 // Auto-label an unlabeled block group based on structural heuristics
@@ -2726,7 +2829,7 @@ function parseLyrics() {
 function renderBlocks() {
   const container = document.getElementById('blocksList');
   if (!blocks.length) {
-    container.innerHTML = '<div class="empty-state"><div class="icon">🎵</div>歌詞を入力して「AIでブロック自動分割」を押すと<br>ここにブロックが表示されます</div>';
+    container.innerHTML = '<div class="empty-state"><div class="icon">🎵</div>歌詞を貼り付けて「自動解析」を押すと<br>ここにブロックが表示されます</div>';
     return;
   }
   const repeatMap = computeRepeatMap();
@@ -2760,7 +2863,8 @@ function renderBlocks() {
       <div class="block-header">
         <span class="block-num">${bi+1}</span>
         <input class="block-label-input" value="${esc(b.label)}" placeholder="ブロック名"
-          oninput="blocks[${bi}].label=this.value;renderBlocks()"
+          oninput="blocks[${bi}].label=this.value;updatePreview()"
+          onchange="renderBlocks()"
           onfocus="setActiveBlock(${bi})">
         ${repeatBadge}${lyricsBadge}${warnBadge}${slideBadge}
         <span class="block-line-count" id="lc-${bi}">${totalLines}行</span>
@@ -2861,7 +2965,7 @@ function buildLineRow(bi, li, line) {
     <input class="line-text-input" type="text"
       value="${esc(line.text)}"
       style="${inputStyle}"
-      oninput="blocks[${bi}].lines[${li}].text=this.value;updateLineLenBadge(${bi},${li})"
+      oninput="blocks[${bi}].lines[${li}].text=this.value;updateLineLenBadge(${bi},${li});updatePreview()"
       onfocus="setActiveBlock(${bi},${li})"
       onkeydown="if(event.key==='Enter'){event.preventDefault();splitLineAtCursor(${bi},${li},this)}"
       placeholder="歌詞を入力...">
@@ -3109,7 +3213,7 @@ function addBlock() {
   renderBlocks(); updateSlideCount();
   setTimeout(() => {
     document.getElementById('blocksList').lastElementChild?.scrollIntoView({behavior:'smooth',block:'nearest'});
-    document.querySelectorAll('.block-label-input').at(-1)?.focus();
+    [...document.querySelectorAll('.block-label-input')].at(-1)?.focus();
   }, 80);
 }
 
@@ -3199,9 +3303,151 @@ function setStatus(id,html,cls='') {
   el.className = 'status'+(cls?' '+cls:'');
 }
 
+// ═══════════════════════════════════════════════
+// AUTO-SAVE & KEYDECK SETLIST SYNC
+// ═══════════════════════════════════════════════
+const LYRICS_STORAGE_KEY = 'gigtix_lyrics_state_v1';
+let _autosaveTimer = 0;
+
+function persistWorkspace() {
+  try {
+    saveSong();
+    const payload = {
+      songs,
+      currentSongIdx,
+      design: {
+        bgColor: document.getElementById('bgColor')?.value,
+        textColor: document.getElementById('textColor')?.value,
+        accentColor: document.getElementById('accentColor')?.value,
+        fontFace: document.getElementById('fontFace')?.value,
+        fontSize: document.getElementById('fontSize')?.value,
+        lineSpacing: document.getElementById('lineSpacing')?.value,
+        outlineSize: document.getElementById('outlineSize')?.value,
+        outlineColor: document.getElementById('outlineColor')?.value,
+        nextPreviewEnabled: document.getElementById('nextPreviewEnabled')?.checked,
+      },
+      savedAt: Date.now()
+    };
+    localStorage.setItem(LYRICS_STORAGE_KEY, JSON.stringify(payload));
+    const badge = document.getElementById('autosaveBadge');
+    if (badge) {
+      const t = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+      badge.textContent = `💾 自動保存済 (${t})`;
+    }
+  } catch {}
+}
+
+function scheduleAutosave() {
+  clearTimeout(_autosaveTimer);
+  _autosaveTimer = setTimeout(persistWorkspace, 500);
+}
+
+function restoreWorkspace() {
+  try {
+    const raw = localStorage.getItem(LYRICS_STORAGE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (Array.isArray(data.songs) && data.songs.length) {
+      songs = data.songs;
+      currentSongIdx = Math.max(0, Math.min(songs.length - 1, Number(data.currentSongIdx || 0)));
+      if (data.design) {
+        const d = data.design;
+        if (d.bgColor) document.getElementById('bgColor').value = d.bgColor;
+        if (d.textColor) document.getElementById('textColor').value = d.textColor;
+        if (d.accentColor) document.getElementById('accentColor').value = d.accentColor;
+        if (d.fontFace) document.getElementById('fontFace').value = d.fontFace;
+        if (d.fontSize) { document.getElementById('fontSize').value = d.fontSize; document.getElementById('fontSizeVal').textContent = d.fontSize + 'pt'; }
+        if (d.lineSpacing) { document.getElementById('lineSpacing').value = d.lineSpacing; document.getElementById('lineSpacingVal').textContent = (d.lineSpacing / 100).toFixed(1); }
+        if (d.outlineSize !== undefined) { document.getElementById('outlineSize').value = d.outlineSize; document.getElementById('outlineSizeVal').textContent = d.outlineSize + 'px'; }
+        if (d.outlineColor) document.getElementById('outlineColor').value = d.outlineColor;
+        if (typeof d.nextPreviewEnabled === 'boolean') document.getElementById('nextPreviewEnabled').checked = d.nextPreviewEnabled;
+      }
+      loadSong(currentSongIdx);
+      return true;
+    }
+  } catch {}
+  return false;
+}
+
+function resetAllSavedData() {
+  if (!confirm('自動保存されているすべての曲と入力内容を初期化しますか？')) return;
+  try { localStorage.removeItem(LYRICS_STORAGE_KEY); } catch {}
+  songs = [{ title: '', artist: '', lyricsRaw: '', blocks: [] }];
+  currentSongIdx = 0;
+  loadSong(0);
+  renderSongTabs();
+  setStatus('parseStatus', '入力内容を初期化しました。');
+}
+
+function importFromKeyDeck(silentIfEmpty = false) {
+  let kdList = [];
+  try { kdList = JSON.parse(localStorage.getItem('kd_setlist') || '[]'); } catch {}
+  if (!Array.isArray(kdList) || !kdList.length) {
+    if (!silentIfEmpty) alert('KeyDeck のセットリストがまだ空です。KeyDeck 側で曲を「＋ 保存」してからお試しください。');
+    return;
+  }
+  saveSong();
+  let added = 0;
+  kdList.forEach(item => {
+    const t = String(item.title || '').trim();
+    if (!t) return;
+    if (songs.some(s => s.title === t)) return;
+    const keyNote = item.key ? `（Key: ${item.key > 0 ? '+' : ''}${item.key}）` : '';
+    if (songs.length === 1 && !songs[0].title && !songs[0].lyricsRaw && !songs[0].blocks.length) {
+      songs[0] = { title: t, artist: keyNote, lyricsRaw: '', blocks: [] };
+    } else {
+      songs.push({ title: t, artist: keyNote, lyricsRaw: '', blocks: [] });
+    }
+    added++;
+  });
+  if (added > 0) {
+    loadSong(currentSongIdx);
+    renderSongTabs();
+    persistWorkspace();
+    setStatus('parseStatus', `KeyDeck のセットリストから ${added} 曲を取り込みました！各曲タブに歌詞を貼り付けてください。`);
+  } else if (!silentIfEmpty) {
+    setStatus('parseStatus', 'KeyDeck のセットリストの曲はすべて読み込み済みです。');
+  }
+}
+
+function exportToKeyDeck() {
+  saveSong();
+  const validTitles = songs.map(s => (s.title || '').trim()).filter(Boolean);
+  if (!validTitles.length) {
+    alert('KeyDeck へ送る曲名がまだ入力されていません。');
+    return;
+  }
+  let kdList = [];
+  try { kdList = JSON.parse(localStorage.getItem('kd_setlist') || '[]'); } catch {}
+  if (!Array.isArray(kdList)) kdList = [];
+  let added = 0;
+  validTitles.forEach(title => {
+    if (!kdList.some(x => x.title === title)) {
+      kdList.push({ title, url: '', id: '', key: 0 });
+      added++;
+    }
+  });
+  try { localStorage.setItem('kd_setlist', JSON.stringify(kdList)); } catch {}
+  setStatus('parseStatus', added > 0
+    ? `KeyDeck のセットリストへ ${added} 曲を追加しました！<a href="/keydeck" style="color:var(--amber)">KeyDeck を開く →</a>`
+    : `すべての曲はすでに KeyDeck のセットリストに登録済みです。<a href="/keydeck" style="color:var(--amber)">KeyDeck を開く →</a>`);
+}
+
+// 入力・設定変更で自動保存
+document.addEventListener('input', e => {
+  if (e.target && e.target.closest('.layout')) scheduleAutosave();
+});
+document.addEventListener('change', e => {
+  if (e.target && e.target.closest('.layout')) scheduleAutosave();
+});
+
 // 初期化
+restoreWorkspace();
 renderSongTabs();
 updatePreview();
+if (new URLSearchParams(location.search).get('from') === 'keydeck') {
+  importFromKeyDeck(true);
+}
 </script>
 </body>
 </html>

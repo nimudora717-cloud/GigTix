@@ -11,6 +11,8 @@
 
   let mode = 'youtube';
   let key = 0;
+  let playbackSpeed = 1.0;
+  let abA = null, abB = null;
   let currentTrackKey = '', currentYtTitle = '', currentYtUrl = '';
   let ctx = null, workletNode = null, workletHq = null;
   // Local file playback state
@@ -136,7 +138,10 @@
   }
 
   function pushLocalParams() {
-    if (workletNode) workletNode.port.postMessage({ key, db: getDb(), protect: getProtect() });
+    if (!workletNode) return;
+    // Compensate pitch shift when local playbackSpeed != 1.0 so tempo changes independently of key
+    const speedComp = playbackSpeed !== 1 ? -12 * Math.log2(playbackSpeed) : 0;
+    workletNode.port.postMessage({ key: key + speedComp, db: getDb(), protect: getProtect() });
   }
 
   async function applyLocalSink() {
@@ -160,6 +165,11 @@
     $('#guideLocalBtn').onclick = () => {
       document.querySelector('.tab-btn[data-mode="local"]')?.click();
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+  }
+  if ($('#mobileLocalJump')) {
+    $('#mobileLocalJump').onclick = () => {
+      document.querySelector('.tab-btn[data-mode="local"]')?.click();
     };
   }
   if (STORE_URL && $('#storeLinkBtn')) {
@@ -205,14 +215,22 @@
     thumbEl.style.left = p + '%';
   }
 
+  function getLocalCurrentTime() {
+    if (!audioBuffer) return 0;
+    const dur = audioBuffer.duration || 1;
+    if (!isPlaying || !ctx) return offsetSec;
+    const elapsed = (ctx.currentTime - startAt) * playbackSpeed;
+    return $('#loopChk').checked ? ((offsetSec + elapsed) % dur + dur) % dur : Math.min(dur, offsetSec + elapsed);
+  }
+
   function stopPlayback(resetPos) {
+    if (isPlaying && ctx) offsetSec = getLocalCurrentTime();
     if (sourceNode) {
       sourceNode.onended = null;
       try { sourceNode.stop(); } catch {}
       try { sourceNode.disconnect(); } catch {}
       sourceNode = null;
     }
-    if (isPlaying && ctx) offsetSec = Math.min(audioBuffer?.duration || 0, ctx.currentTime - startAt);
     if (resetPos) offsetSec = 0;
     isPlaying = false;
     cancelAnimationFrame(rafId);
@@ -228,9 +246,10 @@
     if (offsetSec >= audioBuffer.duration - 0.05) offsetSec = 0;
     sourceNode = ctx.createBufferSource();
     sourceNode.buffer = audioBuffer;
+    sourceNode.playbackRate.value = playbackSpeed;
     sourceNode.loop = $('#loopChk').checked;
     sourceNode.connect(workletNode);
-    startAt = ctx.currentTime - offsetSec;
+    startAt = ctx.currentTime;
     sourceNode.start(0, offsetSec);
     isPlaying = true;
     $('#playBtn').textContent = '❚❚ 一時停止';
@@ -239,6 +258,7 @@
         isPlaying = false; offsetSec = 0; $('#playBtn').textContent = '▶ 再生'; updateSeekUI(); updateEnginePill();
       }
     };
+    pushLocalParams();
     tickSeek();
     updateEnginePill();
   }
@@ -246,7 +266,14 @@
   function updateSeekUI() {
     if (!audioBuffer) return;
     const dur = audioBuffer.duration || 1;
-    const cur = isPlaying && ctx ? (ctx.currentTime - startAt) % dur : offsetSec;
+    const cur = getLocalCurrentTime();
+    if (isPlaying && abA !== null && abB !== null && cur >= abB) {
+      offsetSec = abA;
+      stopPlayback(false);
+      offsetSec = abA;
+      startPlayback();
+      return;
+    }
     const pct = (cur / dur) * 100;
     $('#seekBar').value = Math.round(pct * 10);
     setBarProgress($('#localFill'), $('#localThumb'), pct);
@@ -270,6 +297,7 @@
       drawControls(); pushLocalParams();
       $('#trackName').textContent = `${file.name}（${fmtTime(audioBuffer.duration)}）`;
       $('#playBtn').disabled = false; $('#stopBtn').disabled = false; $('#seekBar').disabled = false;
+      abA = null; abB = null; updateAbUI();
       updateSeekUI();
       setStatus(`準備完了（${(ctx.sampleRate / 1000).toFixed(1)} kHz）`);
     } catch (e) {
@@ -331,33 +359,92 @@
     $('#ytPlayerMount').innerHTML = '<div id="ytInner"></div>';
     ytPlayer = new YT.Player('ytInner', {
       videoId: id, width: '100%', height: '100%',
-      playerVars: { controls: 1, fs: 1, rel: 0, modestbranding: 1, playsinline: 1 }
+      playerVars: { controls: 1, fs: 1, rel: 0, modestbranding: 1, playsinline: 1 },
+      events: {
+        onReady: () => syncYtPlayerTitle(),
+        onStateChange: () => syncYtPlayerTitle()
+      }
     });
+  }
+
+  function syncYtPlayerTitle() {
+    try {
+      const data = ytPlayer?.getVideoData?.();
+      if (data && data.title && (!currentYtTitle || currentYtTitle.startsWith('YouTube '))) {
+        currentYtTitle = data.title;
+      }
+    } catch {}
+  }
+
+  async function fetchYtOembedTitle(id) {
+    try {
+      const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent('https://www.youtube.com/watch?v=' + id)}&format=json`);
+      if (!res.ok) return '';
+      const data = await res.json();
+      return (data && data.title) ? String(data.title) : '';
+    } catch { return ''; }
+  }
+
+  function findSetlistMatchByIdOrTitle(id, title) {
+    const list = store.get('setlist', []);
+    if (id) {
+      const byId = list.find(item => (item.id && item.id === id) || extractYtId(item.url || '') === id);
+      if (byId) return byId;
+    }
+    if (title) {
+      const norm = title.trim().toLowerCase();
+      const byTitle = list.find(item => (item.title || '').trim().toLowerCase() === norm);
+      if (byTitle) return byTitle;
+    }
+    return null;
   }
 
   function loadYoutubeVideo(urlOrId, savedKey, title = '') {
     const id = extractYtId(urlOrId);
     if (!id) { setStatus('有効な YouTube URL を入力してください。'); return; }
+    const matched = findSetlistMatchByIdOrTitle(id, title);
     currentTrackKey = 'yt:' + id;
     currentYtUrl = `https://www.youtube.com/watch?v=${id}`;
-    currentYtTitle = title || currentYtTitle || ('YouTube ' + id);
+    currentYtTitle = title || matched?.title || currentYtTitle || ('YouTube ' + id);
     mountYtPlayer(id);
-    key = typeof savedKey === 'number' ? savedKey : store.get('key_' + currentTrackKey, 0);
+    if (!title && !matched?.title) {
+      fetchYtOembedTitle(id).then(t => {
+        if (t && currentTrackKey === 'yt:' + id && (!currentYtTitle || currentYtTitle.startsWith('YouTube '))) {
+          currentYtTitle = t;
+        }
+      });
+    }
+    if (typeof savedKey === 'number') {
+      key = savedKey;
+    } else if (matched && typeof matched.key === 'number') {
+      key = matched.key;
+    } else {
+      key = store.get('key_' + currentTrackKey, 0);
+    }
     drawControls();
     pushLocalParams();
+    abA = null; abB = null; updateAbUI();
+    if (ytPlayer && typeof ytPlayer.setPlaybackRate === 'function') {
+      try { ytPlayer.setPlaybackRate(playbackSpeed); } catch {}
+    }
     if (extActive) sendToExt('set');
+    renderSetlist();
+    const keyInfo = matched ? `（セトリ記憶キー ${key > 0 ? '+' : ''}${key} を自動適用）` : '';
     if (!extActive) {
       setStatus(extConnected
-        ? '動画を読み込みました。ブラウザ右上の KeyDeck 拡張アイコン →「開始」を押すとキー変更が有効になります。'
-        : '動画を読み込みました。YouTube のキー変更を行うには、下の手順から KeyDeck 拡張機能を追加してください。');
+        ? `動画を読み込みました${keyInfo}。ブラウザ右上の KeyDeck 拡張アイコン →「開始」を押すとキー変更が有効になります。`
+        : `動画を読み込みました${keyInfo}。YouTube のキー変更を行うには、下の手順から KeyDeck 拡張機能を追加してください。`);
     } else {
-      setStatus(`再生準備完了: ${currentYtTitle}`);
+      setStatus(`再生準備完了: ${currentYtTitle}${keyInfo}`);
     }
   }
 
-  async function runSearchOrLoad() {
+  async function runSearchOrLoad(forceYtApi = false) {
     const q = ($('#ytQuery').value || '').trim();
     if (!q) return;
+    const hitBox = $('#setlistHitBox');
+    if (hitBox) hitBox.classList.add('hidden');
+
     const directId = extractYtId(q);
     if (directId) {
       $('#searchResults').classList.add('hidden');
@@ -365,6 +452,58 @@
       loadYoutubeVideo(directId);
       return;
     }
+
+    // 1) Check local setlist first to avoid consuming YouTube Search API quota
+    if (!forceYtApi) {
+      const qLow = q.toLowerCase();
+      const hits = store.get('setlist', []).filter(item => (item.title || '').toLowerCase().includes(qLow));
+      if (hits.length && hitBox) {
+        const exactWithUrl = hits.find(h => (h.title || '').trim().toLowerCase() === qLow && extractYtId(h.url || ''));
+        if (exactWithUrl && hits.length === 1) {
+          $('#searchResults').classList.add('hidden');
+          $('#ytQuery').value = exactWithUrl.url;
+          loadYoutubeVideo(exactWithUrl.url, exactWithUrl.key, exactWithUrl.title);
+          return;
+        }
+        hitBox.innerHTML = '';
+        const head = document.createElement('div');
+        head.className = 'setlist-hit-head';
+        head.innerHTML = `<span>📌 <strong>セトリから ${hits.length} 件ヒット</strong></span>`;
+        const ytFallbackBtn = document.createElement('button');
+        ytFallbackBtn.type = 'button';
+        ytFallbackBtn.className = 'tool-chip';
+        ytFallbackBtn.textContent = 'YouTube で新しく検索する';
+        ytFallbackBtn.onclick = () => runSearchOrLoad(true);
+        head.append(ytFallbackBtn);
+
+        const listEl = document.createElement('div');
+        listEl.className = 'setlist-hit-list';
+        hits.slice(0, 6).forEach(item => {
+          const row = document.createElement('div');
+          row.className = 'setlist-hit-item';
+          const hasUrl = !!extractYtId(item.url || '');
+          const kStr = (item.key > 0 ? '+' : '') + (item.key || 0);
+          row.innerHTML = `<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600"></span><span class="set-key">${kStr}</span><span style="font-size:11px;color:${hasUrl ? 'var(--accent)' : 'var(--muted)'}">${hasUrl ? '▶ 即再生' : 'URL未登録'}</span>`;
+          row.querySelector('span').textContent = item.title;
+          row.onclick = () => {
+            hitBox.classList.add('hidden');
+            if (hasUrl) {
+              $('#ytQuery').value = item.url;
+              loadYoutubeVideo(item.url, item.key, item.title);
+            } else {
+              $('#ytQuery').value = item.title + ' カラオケ';
+              runSearchOrLoad(true);
+            }
+          };
+          listEl.append(row);
+        });
+        hitBox.append(head, listEl);
+        hitBox.classList.remove('hidden');
+        setStatus(`セトリから ${hits.length} 件見つかりました。クリックすると保存キーで即再生します。`);
+        return;
+      }
+    }
+
     const box = $('#searchResults');
     setStatus(`「${q}」を検索中…`);
     try {
@@ -413,36 +552,94 @@
 
   function renderSetlist() {
     const list = store.get('setlist', []), box = $('#setlist');
+    const q = ($('#setlistSearch')?.value || '').trim().toLowerCase();
+    const filtered = list
+      .map((item, idx) => ({ item, idx }))
+      .filter(({ item }) => !q || (item.title || '').toLowerCase().includes(q));
+    if ($('#setlistCount')) {
+      $('#setlistCount').textContent = q ? `${filtered.length} / ${list.length}曲` : `${list.length}曲`;
+    }
     if (!list.length) {
-      box.innerHTML = '<div style="font-size:12px;color:var(--muted)">動画を選んで「＋ 保存」すると曲ごとのキーを記憶できます。</div>';
+      box.innerHTML = '<div style="font-size:12px;color:var(--muted)">動画を選んで「＋ 保存」すると曲ごとのキーとオケ URL を記憶できます。</div>';
       return;
     }
+    if (!filtered.length) {
+      box.innerHTML = '<div style="font-size:12px;color:var(--muted)">検索に一致する曲がセトリ内にありません。</div>';
+      return;
+    }
+    const curId = extractYtId(currentYtUrl || '');
     box.innerHTML = '';
-    list.forEach((item, idx) => {
+    filtered.forEach(({ item, idx }) => {
+      const itemId = item.id || extractYtId(item.url || '');
+      const hasUrl = !!itemId;
+      const isPlayingItem = !!(curId && itemId && curId === itemId);
       const row = document.createElement('div');
-      row.className = 'set-item';
-      row.innerHTML = `<span class="title"></span><span class="set-key">${item.key > 0 ? '+' : ''}${item.key}</span><button class="set-del" title="削除">×</button>`;
-      row.querySelector('.title').textContent = item.title;
-      row.querySelector('.title').onclick = () => {
-        $('#ytQuery').value = item.url;
-        loadYoutubeVideo(item.url, item.key, item.title);
+      row.className = 'set-item' + (isPlayingItem ? ' playing' : '');
+      const kStr = (item.key > 0 ? '+' : '') + (item.key || 0);
+      row.innerHTML = `<span class="title"></span><span class="set-key">${kStr}</span>` +
+        (hasUrl ? `<a class="set-act has-url" href="https://www.youtube.com/watch?v=${itemId}" target="_blank" rel="noopener" title="YouTube で開く">↗ YT</a>` : '') +
+        `<button type="button" class="set-act" title="オケの YouTube URL を設定・変更">${hasUrl ? 'URL編集' : '＋URL'}</button>` +
+        `<button type="button" class="set-del" title="削除">×</button>`;
+      const titleEl = row.querySelector('.title');
+      titleEl.textContent = item.title;
+      titleEl.onclick = () => {
+        if (hasUrl) {
+          const ytUrl = `https://www.youtube.com/watch?v=${itemId}`;
+          $('#ytQuery').value = ytUrl;
+          loadYoutubeVideo(ytUrl, Number(item.key || 0), item.title);
+        } else {
+          $('#ytQuery').value = item.title + ' カラオケ';
+          setStatus(`「${item.title}」はオケ URL 未登録です。「＋URL」で登録するか、上の検索ボタンから探してください。`);
+        }
+      };
+      const editBtn = row.querySelectorAll('.set-act')[hasUrl ? 1 : 0];
+      editBtn.onclick = () => {
+        const nextUrl = prompt(`「${item.title}」のオケ YouTube URL を入力`, item.url || '');
+        if (nextUrl === null) return;
+        const trimmed = nextUrl.trim();
+        const newId = extractYtId(trimmed);
+        if (trimmed && !newId) { setStatus('有効な YouTube URL を入力してください。'); return; }
+        list[idx].url = newId ? `https://www.youtube.com/watch?v=${newId}` : '';
+        list[idx].id = newId || '';
+        store.set('setlist', list);
+        renderSetlist();
+        setStatus(newId ? `「${item.title}」のオケ URL を保存しました。` : `「${item.title}」の URL をクリアしました。`);
       };
       row.querySelector('.set-del').onclick = () => { list.splice(idx, 1); store.set('setlist', list); renderSetlist(); };
       box.append(row);
     });
   }
+  if ($('#setlistSearch')) $('#setlistSearch').addEventListener('input', renderSetlist);
 
-  $('#ytGo').onclick = runSearchOrLoad;
-  $('#ytQuery').addEventListener('keydown', e => { if (e.key === 'Enter') runSearchOrLoad(); });
-  $('#ytAdd').onclick = () => {
+  $('#ytGo').onclick = () => runSearchOrLoad(false);
+  $('#ytQuery').addEventListener('keydown', e => { if (e.key === 'Enter') runSearchOrLoad(false); });
+  $('#ytAdd').onclick = async () => {
     const url = currentYtUrl || $('#ytQuery').value.trim(), id = extractYtId(url);
     if (!id) { setStatus('保存する動画を選択するか、YouTube URL を入力してください。'); return; }
-    const title = prompt('セットリストに表示する曲名', currentYtTitle || ('YouTube ' + id));
-    if (!title) return;
+    syncYtPlayerTitle();
+    let title = (currentYtTitle && !currentYtTitle.startsWith('YouTube ')) ? currentYtTitle : '';
+    if (!title) title = await fetchYtOembedTitle(id);
+    if (!title) {
+      const manual = prompt('セットリストに表示する曲名', 'YouTube ' + id);
+      if (!manual) return;
+      title = manual.trim();
+    }
     const list = store.get('setlist', []);
+    const existing = list.find(item => (item.id && item.id === id) || extractYtId(item.url || '') === id);
+    if (existing) {
+      existing.title = title;
+      existing.key = key;
+      existing.url = `https://www.youtube.com/watch?v=${id}`;
+      existing.id = id;
+      store.set('setlist', list);
+      renderSetlist();
+      setStatus(`「${title}」（キー ${key > 0 ? '+' : ''}${key}）を更新しました。`);
+      return;
+    }
     list.push({ title, url: `https://www.youtube.com/watch?v=${id}`, id, key });
     store.set('setlist', list);
     renderSetlist();
+    setStatus(`「${title}」（キー ${key > 0 ? '+' : ''}${key}）をセトリに保存しました。`);
   };
 
   // ---- Optional Extension Bridge (works seamlessly if KeyDeck13 is installed) ----
@@ -472,10 +669,203 @@
   function onParamChange(newKey) {
     key = Math.max(-12, Math.min(12, newKey));
     if (currentTrackKey) store.set('key_' + currentTrackKey, key);
+    // Sync key back into setlist automatically if current track is saved in setlist
+    const curId = extractYtId(currentYtUrl || '');
+    if (curId) {
+      const list = store.get('setlist', []);
+      let changed = false;
+      list.forEach(item => {
+        if ((item.id && item.id === curId) || extractYtId(item.url || '') === curId) {
+          if (item.key !== key) { item.key = key; changed = true; }
+        }
+      });
+      if (changed) { store.set('setlist', list); renderSetlist(); }
+    }
     store.set('db', getDb()); store.set('protect', getProtect()); store.set('hq', getHq()); store.set('sink', getSink());
     drawControls();
     pushLocalParams();
     if (mode === 'youtube' && extActive) sendToExt('set');
+  }
+
+  // ---- Speed Control ----
+  function applySpeed(newSpeed) {
+    const clamped = Math.max(0.5, Math.min(2, Number(newSpeed) || 1));
+    if (mode === 'local' && isPlaying && ctx) {
+      offsetSec = getLocalCurrentTime();
+      startAt = ctx.currentTime;
+    }
+    playbackSpeed = clamped;
+    if ($('#speedOut')) $('#speedOut').textContent = clamped.toFixed(2) + 'x';
+    document.querySelectorAll('#speedPresets button').forEach(b => {
+      b.classList.toggle('active', Math.abs(Number(b.dataset.s) - clamped) < 0.01);
+    });
+    if (sourceNode) {
+      try { sourceNode.playbackRate.value = clamped; } catch {}
+    }
+    pushLocalParams();
+    if (ytPlayer && typeof ytPlayer.setPlaybackRate === 'function') {
+      try { ytPlayer.setPlaybackRate(clamped); } catch {}
+    }
+  }
+  document.querySelectorAll('#speedPresets button').forEach(b => {
+    b.onclick = () => applySpeed(Number(b.dataset.s));
+  });
+
+  // ---- A-B Repeat ----
+  function getCurrentTimeSec() {
+    if (mode === 'local') return audioBuffer ? getLocalCurrentTime() : null;
+    if (ytPlayer && typeof ytPlayer.getCurrentTime === 'function') {
+      try { return Number(ytPlayer.getCurrentTime()); } catch {}
+    }
+    return null;
+  }
+  function updateAbUI() {
+    const lbl = $('#abStateLabel'), info = $('#abInfo');
+    const btnA = $('#abSetA'), btnB = $('#abSetB');
+    if (!lbl || !info) return;
+    btnA?.classList.toggle('active', abA !== null);
+    btnB?.classList.toggle('active', abB !== null);
+    if (abA !== null && abB !== null) {
+      lbl.textContent = 'ON';
+      info.textContent = `リピート中: A ${fmtTime(abA)} 〜 B ${fmtTime(abB)}`;
+    } else if (abA !== null) {
+      lbl.textContent = 'A設定済';
+      info.textContent = `A点: ${fmtTime(abA)}（次に「B点を設定」を押してください）`;
+    } else {
+      lbl.textContent = 'OFF';
+      info.textContent = '再生中に A点 → B点 を押すとその区間を繰り返し再生します';
+    }
+  }
+  if ($('#abSetA')) {
+    $('#abSetA').onclick = () => {
+      const t = getCurrentTimeSec();
+      if (t === null) { setStatus('A-B リピートを設定するには先に音源または動画を再生してください。'); return; }
+      abA = t;
+      if (abB !== null && abB <= abA + 0.5) abB = null;
+      updateAbUI();
+    };
+  }
+  if ($('#abSetB')) {
+    $('#abSetB').onclick = () => {
+      const t = getCurrentTimeSec();
+      if (t === null) { setStatus('A-B リピートを設定するには先に音源または動画を再生してください。'); return; }
+      if (abA === null) abA = 0;
+      if (t <= abA + 0.5) { setStatus('B点は A点 より後の位置で設定してください。'); return; }
+      abB = t;
+      updateAbUI();
+      setStatus(`A-B リピートを開始しました（${fmtTime(abA)} 〜 ${fmtTime(abB)}）`);
+    };
+  }
+  if ($('#abClear')) {
+    $('#abClear').onclick = () => { abA = null; abB = null; updateAbUI(); };
+  }
+  setInterval(() => {
+    if (mode !== 'youtube' || abA === null || abB === null || !ytPlayer) return;
+    try {
+      if (typeof ytPlayer.getPlayerState === 'function' && ytPlayer.getPlayerState() === 1) {
+        const cur = ytPlayer.getCurrentTime();
+        if (cur >= abB) ytPlayer.seekTo(abA, true);
+      }
+    } catch {}
+  }, 220);
+
+  // ---- Setlist URL Share / Export / Import ----
+  function encodeSetlist(list) {
+    const compact = list.map(i => ({ t: i.title, u: i.url || '', id: i.id || '', k: Number(i.key || 0) }));
+    const bytes = new TextEncoder().encode(JSON.stringify(compact));
+    let bin = '';
+    bytes.forEach(b => { bin += String.fromCharCode(b); });
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function decodeSetlist(str) {
+    const b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+    const bin = atob(pad);
+    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+    const parsed = JSON.parse(new TextDecoder().decode(bytes));
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map(i => ({
+      title: String(i.t || i.title || '無題'),
+      url: String(i.u || i.url || ''),
+      id: String(i.id || extractYtId(i.u || i.url || '') || ''),
+      key: Math.max(-12, Math.min(12, Number(i.k ?? i.key ?? 0)))
+    }));
+  }
+  function checkSharedSetlistHash() {
+    const m = location.hash.match(/setlist=([A-Za-z0-9_-]+)/);
+    if (!m) return;
+    try {
+      const incoming = decodeSetlist(m[1]);
+      if (!incoming.length) return;
+      const current = store.get('setlist', []);
+      if (!current.length || confirm(`共有URLから ${incoming.length} 曲のセットリストを取り込みますか？（既存リストに追加されます）`)) {
+        const merged = [...current];
+        incoming.forEach(item => {
+          if (!merged.some(x => x.title === item.title && x.url === item.url)) merged.push(item);
+        });
+        store.set('setlist', merged);
+        renderSetlist();
+        setStatus(`共有URLから ${incoming.length} 曲のセットリストを読み込みました。`);
+      }
+      history.replaceState(null, '', location.pathname + location.search);
+    } catch {}
+  }
+  if ($('#shareSetlistBtn')) {
+    $('#shareSetlistBtn').onclick = async () => {
+      const list = store.get('setlist', []);
+      if (!list.length) { setStatus('共有するセットリストがまだありません。曲を「＋ 保存」してください。'); return; }
+      const url = `${location.origin}${location.pathname}#setlist=${encodeSetlist(list)}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        setStatus(`セットリスト共有 URL（${list.length} 曲）をクリップボードにコピーしました！`);
+      } catch {
+        prompt('この URL をコピーして共有してください', url);
+      }
+    };
+  }
+  if ($('#exportSetlistBtn')) {
+    $('#exportSetlistBtn').onclick = () => {
+      const list = store.get('setlist', []);
+      if (!list.length) { setStatus('書き出すセットリストがありません。'); return; }
+      const blob = new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), setlist: list }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `keydeck-setlist-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      setStatus(`セットリスト（${list.length} 曲）を JSON ファイルで書き出しました。`);
+    };
+  }
+  if ($('#importSetlistBtn') && $('#importSetlistFile')) {
+    $('#importSetlistBtn').onclick = () => $('#importSetlistFile').click();
+    $('#importSetlistFile').onchange = async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        let items = [];
+        if (text.trim().startsWith('{') || text.trim().startsWith('[')) {
+          const parsed = JSON.parse(text);
+          const arr = Array.isArray(parsed) ? parsed : (parsed.setlist || []);
+          items = arr.map(i => ({
+            title: String(i.title || i.t || '無題'),
+            url: String(i.url || i.u || ''),
+            id: String(i.id || extractYtId(i.url || i.u || '') || ''),
+            key: Math.max(-12, Math.min(12, Number(i.key ?? i.k ?? 0)))
+          }));
+        } else {
+          items = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean).map(line => ({ title: line, url: '', id: '', key: 0 }));
+        }
+        if (!items.length) { setStatus('読み込める曲が見つかりませんでした。'); return; }
+        const merged = [...store.get('setlist', []), ...items];
+        store.set('setlist', merged);
+        renderSetlist();
+        setStatus(`${items.length} 曲をセットリストに読み込みました。`);
+      } catch (err) {
+        setStatus('セットリストの読み込みに失敗しました: ' + err.message);
+      }
+      e.target.value = '';
+    };
   }
 
   $('#keyDown').onclick = () => onParamChange(key - 1);
@@ -500,10 +890,10 @@
     if (e.altKey && e.shiftKey && e.key === 'ArrowDown') { e.preventDefault(); onParamChange(key - 1); }
   });
 
-  document.querySelectorAll('.tab-btn').forEach(btn => {
+  document.querySelectorAll('.tab-btn[data-mode]').forEach(btn => {
     btn.onclick = () => {
       mode = btn.dataset.mode;
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.tab-btn[data-mode]').forEach(b => b.classList.toggle('active', b === btn));
       $('#paneLocal').classList.toggle('hidden', mode !== 'local');
       $('#paneYoutube').classList.toggle('hidden', mode !== 'youtube');
       if (mode === 'youtube') { stopPlayback(false); sendToExt('status'); }
@@ -511,12 +901,106 @@
     };
   });
 
+  // ---- Interactive Spotlight Tour ----
+  const TOUR_STEPS = [
+    {
+      sel: '.url-bar',
+      title: 'まずはここで検索',
+      body: 'YouTube で曲名を検索するか、YouTube の URL を貼り付けてカラオケ動画を読み込みます。'
+    },
+    {
+      sel: '#ytAdd',
+      title: 'こちらでセットリストに登録可能',
+      body: '「＋ 保存」を押すと動画タイトルと現在のキーをそのまま記憶します。次回からは下のセトリから 1 クリックで再生できます。'
+    },
+    {
+      sel: '#extNote',
+      title: '拡張機能はこちらから',
+      body: 'YouTube のリアルタイムキー変更には KeyDeck 拡張機能（無料）が必要です。ここからダウンロードして、右上のアイコンから「開始」を押すと自動連携します。'
+    },
+    {
+      sel: '.key-box',
+      title: 'ここでキーを自由に調整！',
+      body: '±12 半音のキー変更や、下の速度調整・A-B 区間リピートをリアルタイムで操作できます。'
+    }
+  ];
+  let tourIdx = -1;
+
+  function positionTourStep() {
+    if (tourIdx < 0 || tourIdx >= TOUR_STEPS.length) return;
+    const step = TOUR_STEPS[tourIdx];
+    const target = document.querySelector(step.sel);
+    const hl = $('#tourHighlight'), pop = $('#tourPopover');
+    if (!target || !hl || !pop) return;
+    const r = target.getBoundingClientRect();
+    const pad = 6;
+    hl.style.top = Math.max(4, r.top - pad) + 'px';
+    hl.style.left = Math.max(4, r.left - pad) + 'px';
+    hl.style.width = (r.width + pad * 2) + 'px';
+    hl.style.height = (r.height + pad * 2) + 'px';
+
+    const popW = Math.min(340, window.innerWidth - 24);
+    const popH = pop.offsetHeight || 160;
+    let top = r.bottom + 14;
+    if (top + popH > window.innerHeight - 12) {
+      top = Math.max(12, r.top - popH - 14);
+    }
+    let left = r.left + r.width / 2 - popW / 2;
+    left = Math.max(12, Math.min(window.innerWidth - popW - 12, left));
+    pop.style.top = top + 'px';
+    pop.style.left = left + 'px';
+  }
+
+  function showTourStep(idx) {
+    if (idx < 0 || idx >= TOUR_STEPS.length) { endTour(); return; }
+    // Ensure YouTube tab is active so all tour targets are visible
+    if (mode !== 'youtube') document.querySelector('.tab-btn[data-mode="youtube"]')?.click();
+    tourIdx = idx;
+    const step = TOUR_STEPS[idx];
+    const target = document.querySelector(step.sel);
+    if (!target) { endTour(); return; }
+    $('#tourBackdrop')?.classList.remove('hidden');
+    $('#tourHighlight')?.classList.remove('hidden');
+    $('#tourPopover')?.classList.remove('hidden');
+    $('#tourStepTag').textContent = `STEP ${idx + 1} / ${TOUR_STEPS.length}`;
+    $('#tourTitle').textContent = step.title;
+    $('#tourBody').textContent = step.body;
+    $('#tourPrevBtn')?.classList.toggle('hidden', idx === 0);
+    $('#tourNextBtn').textContent = idx === TOUR_STEPS.length - 1 ? 'はじめる ✓' : '次へ →';
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(positionTourStep, 60);
+    setTimeout(positionTourStep, 300);
+  }
+
+  function endTour() {
+    tourIdx = -1;
+    $('#tourBackdrop')?.classList.add('hidden');
+    $('#tourHighlight')?.classList.add('hidden');
+    $('#tourPopover')?.classList.add('hidden');
+    store.set('onboarded_v1', true);
+  }
+
+  if ($('#openOnboardingBtn')) $('#openOnboardingBtn').onclick = () => showTourStep(0);
+  if ($('#tourSkipBtn')) $('#tourSkipBtn').onclick = endTour;
+  if ($('#tourBackdrop')) $('#tourBackdrop').onclick = endTour;
+  if ($('#tourPrevBtn')) $('#tourPrevBtn').onclick = () => showTourStep(tourIdx - 1);
+  if ($('#tourNextBtn')) $('#tourNextBtn').onclick = () => showTourStep(tourIdx + 1);
+  window.addEventListener('resize', () => { if (tourIdx >= 0) positionTourStep(); });
+  window.addEventListener('scroll', () => { if (tourIdx >= 0) positionTourStep(); }, { passive: true });
+  window.addEventListener('keydown', e => { if (tourIdx >= 0 && e.key === 'Escape') endTour(); });
+
+  if (!store.get('onboarded_v1', false)) {
+    setTimeout(() => showTourStep(0), 350);
+  }
+
   $('#dbRange').value = store.get('db', -3);
   $('#protect').value = String(store.get('protect', 2));
   $('#quality').value = store.get('hq', true) ? 'hq' : 'live';
   drawControls();
   renderSetlist();
+  checkSharedSetlistHash();
   loadSinks(store.get('sink', ''));
   updateEnginePill();
+  updateAbUI();
   sendToExt('status');
 })();
