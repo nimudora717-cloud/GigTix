@@ -10,11 +10,16 @@
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+JP:wght@400;500;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      --black: #080808; --white: #f5f5f0; --amber: #f5a623; --amber2: #e8920f;
-      --surface: #111111; --border: #222222; --muted: #666666; --text: #e8e8e0;
-      --green: #10b981; --red: #f87171;
+      --black: #0f0f0f; --white: #f1f1f1; --amber: #3ea6ff; --amber2: #65b8ff;
+      --surface: #181818; --border: #2a2a2a; --muted: #9ca3af; --text: #f1f1f1;
+      --green: #22c55e; --red: #ef4444;
     }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { color-scheme: dark; }
+    * { scrollbar-width: thin; scrollbar-color: #333 transparent; }
+    *::-webkit-scrollbar { width: 8px; height: 8px; }
+    *::-webkit-scrollbar-track { background: transparent; }
+    *::-webkit-scrollbar-thumb { background: #303030; border-radius: 999px; }
     body { font-family: 'DM Sans','Noto Sans JP',sans-serif; background: var(--black); color: var(--text); }
     nav {
       display: flex; align-items: center; padding: 0 40px; height: 60px;
@@ -56,7 +61,7 @@
     }
     input:focus, select:focus, textarea:focus {
       outline: none; border-color: var(--amber);
-      box-shadow: 0 0 0 3px rgba(245,166,35,0.1);
+      box-shadow: 0 0 0 3px rgba(62,166,255,0.16);
     }
     textarea { resize: vertical; min-height: 140px; line-height: 1.7; }
     select { cursor: pointer; }
@@ -102,8 +107,8 @@
 
     .response-time {
       display: flex; align-items: center; gap: 10px;
-      padding: 14px 16px; background: rgba(245,166,35,0.08);
-      border: 1px solid rgba(245,166,35,0.2); border-radius: 10px;
+      padding: 14px 16px; background: rgba(62,166,255,0.1);
+      border: 1px solid rgba(62,166,255,0.28); border-radius: 10px;
       font-size: 13px; color: var(--amber); font-weight: 600; margin-top: 8px;
     }
 
@@ -173,7 +178,7 @@
     <!-- 右側情報 -->
     <div class="info-col">
       <div class="info-card">
-        <h3>🎵 こんなご相談もOK</h3>
+        <h3>こんなご相談もOK</h3>
         <ul class="inquiry-types">
           <li>KeyDeck の使い方・不具合報告</li>
           <li>UtaDeck（持ち曲・リクエスト）のご質問</li>
@@ -185,15 +190,15 @@
       </div>
 
       <div class="info-card">
-        <h3>⏱ 返信について</h3>
+        <h3>返信について</h3>
         <p>通常2〜3営業日以内にご返信いたします。</p>
         <div class="response-time">
-          ✦ 返信目安：2〜3営業日
+          返信目安：2〜3営業日
         </div>
       </div>
 
       <div class="info-card">
-        <h3>🔒 安心してご連絡ください</h3>
+        <h3>安心してご連絡ください</h3>
         <p>いただいた情報は、お問い合わせへの対応以外には使用しません。第三者への提供も行いません。</p>
       </div>
     </div>

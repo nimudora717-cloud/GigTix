@@ -185,14 +185,14 @@
     /* ── NOTES SECTION (3D CENTER-FOCUS CAROUSEL) ── */
     #notes { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); overflow: hidden; }
     .cf-stage {
-      position: relative; margin-top: 28px;
-      height: 360px; perspective: 1100px;
+      position: relative; margin-top: 24px;
+      height: 390px; perspective: 1100px;
       display: flex; align-items: center; justify-content: center;
       user-select: none; touch-action: pan-y;
     }
     .note-card {
       position: absolute; top: 50%; left: 50%;
-      width: min(390px, 82vw);
+      width: min(340px, 80vw);
       background: var(--bg); border: 1px solid var(--border); border-radius: 16px;
       overflow: hidden; display: flex; flex-direction: column;
       text-decoration: none; color: inherit;
@@ -225,7 +225,8 @@
       transform: translate(-50%, -50%) translateX(125%) scale(.68) rotateY(-28deg);
     }
     .cf-nav {
-      display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px;
+      position: relative; z-index: 10;
+      display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 20px;
     }
     .cf-btn {
       width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border);
@@ -248,10 +249,16 @@
     .note-thumb {
       width: 100%; aspect-ratio: 16/9; object-fit: cover; background: #101010; display: block;
     }
-    .note-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .note-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
     .note-date { font-family: Consolas, monospace; font-size: 11px; color: var(--muted); }
-    .note-title { font-size: 15px; font-weight: 700; color: var(--white); line-height: 1.45; }
-    .note-desc { font-size: 12.5px; color: var(--muted); line-height: 1.65; flex: 1; }
+    .note-title {
+      font-size: 14.5px; font-weight: 700; color: var(--white); line-height: 1.4;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .note-desc {
+      font-size: 12px; color: var(--muted); line-height: 1.55;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
     .note-meta { font-size: 12px; color: var(--accent); font-weight: 600; margin-top: 4px; }
     .note-skeleton {
       margin-top: 28px; height: 220px; border-radius: 14px; border: 1px solid var(--border);
@@ -564,6 +571,14 @@
   };
 
   let cfItems = [], cfCards = [], cfIdx = 0;
+  let cfAutoTimer = 0, cfPaused = false;
+
+  function resetCfAuto() {
+    clearInterval(cfAutoTimer);
+    cfAutoTimer = setInterval(() => {
+      if (!document.hidden && !cfPaused && cfCards.length > 1) stepCoverFlow(1);
+    }, 5000);
+  }
 
   function updateCoverFlow() {
     const n = cfCards.length;
@@ -664,18 +679,27 @@
     stage.style.display = 'flex';
     if (nav) nav.style.display = 'flex';
     updateCoverFlow();
+    resetCfAuto();
   }
 
-  document.getElementById('notesPrev')?.addEventListener('click', () => stepCoverFlow(-1));
-  document.getElementById('notesNext')?.addEventListener('click', () => stepCoverFlow(1));
+  document.getElementById('notesPrev')?.addEventListener('click', () => { stepCoverFlow(-1); resetCfAuto(); });
+  document.getElementById('notesNext')?.addEventListener('click', () => { stepCoverFlow(1); resetCfAuto(); });
+
+  // Pause auto-slide while hovering cards or nav controls
+  const stageEl = document.getElementById('notesGrid');
+  const navEl = document.getElementById('notesNav');
+  [stageEl, navEl].forEach(el => {
+    el?.addEventListener('mouseenter', () => { cfPaused = true; });
+    el?.addEventListener('mouseleave', () => { cfPaused = false; });
+  });
 
   // Touch swipe support on stage
   let touchStartX = 0;
-  const stageEl = document.getElementById('notesGrid');
-  stageEl?.addEventListener('touchstart', e => { touchStartX = e.touches[0]?.clientX || 0; }, { passive: true });
+  stageEl?.addEventListener('touchstart', e => { touchStartX = e.touches[0]?.clientX || 0; cfPaused = true; }, { passive: true });
   stageEl?.addEventListener('touchend', e => {
     const dx = (e.changedTouches[0]?.clientX || 0) - touchStartX;
-    if (Math.abs(dx) > 40) stepCoverFlow(dx < 0 ? 1 : -1);
+    if (Math.abs(dx) > 40) { stepCoverFlow(dx < 0 ? 1 : -1); resetCfAuto(); }
+    cfPaused = false;
   }, { passive: true });
 
   fetch('/.netlify/functions/note-feed')

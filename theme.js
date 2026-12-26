@@ -17,6 +17,8 @@
     try { localStorage.setItem(KEY, mode); } catch {}
     const btn = document.getElementById('gigtixThemeBtn');
     if (btn) updateBtn(btn, mode);
+    const mobTheme = document.getElementById('gigtixMobThemeBtn');
+    if (mobTheme) updateMobThemeBtn(mobTheme, mode);
   }
 
   // Apply immediately before first paint to prevent flash
@@ -35,9 +37,69 @@
       cursor: pointer; flex-shrink: 0; margin-left: 10px;
       transition: background .15s, border-color .15s, transform .1s ease;
     }
-    .gigtix-theme-btn:hover { border-color: var(--accent, var(--amber, #3ea6ff)); }
-    .gigtix-theme-btn:active { transform: scale(0.92); }
-    .gigtix-theme-btn svg { width: 16px; height: 16px; display: block; }
+    .gigtix-theme-btn:hover, .gigtix-mob-btn:hover { border-color: var(--accent, var(--amber, #3ea6ff)); }
+    .gigtix-theme-btn:active, .gigtix-mob-btn:active { transform: scale(0.92); }
+    .gigtix-theme-btn svg, .gigtix-mob-btn svg { width: 16px; height: 16px; display: block; }
+
+    /* Mobile-only compact navigation menu */
+    .gigtix-mob-btn {
+      display: none;
+      width: 34px; height: 34px; border-radius: 999px;
+      border: 1px solid var(--border, #2a2a2a);
+      background: var(--surface2, var(--surface, #181818));
+      color: var(--text, #f1f1f1);
+      align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0; margin-left: 8px;
+      transition: background .15s, border-color .15s, transform .1s ease;
+    }
+    .gigtix-mob-drawer {
+      position: fixed; top: 62px; right: 12px; z-index: 1100;
+      width: 210px; padding: 6px;
+      background: #1b1e26; border: 1px solid #323846; border-radius: 14px;
+      box-shadow: 0 18px 44px rgba(0,0,0,0.58);
+      display: flex; flex-direction: column; gap: 2px;
+      transform-origin: top right;
+      animation: gigtixMobPop .16s cubic-bezier(.2,.9,.3,1);
+    }
+    .gigtix-mob-drawer.hidden { display: none !important; }
+    .gigtix-mob-drawer a {
+      padding: 10px 12px; border-radius: 9px; text-decoration: none;
+      font-size: 13.5px; font-weight: 600; color: var(--text, #f1f1f1);
+      display: flex; align-items: center; justify-content: space-between;
+      transition: background .12s;
+    }
+    .gigtix-mob-drawer a:hover { background: rgba(255,255,255,0.08); }
+    .gigtix-mob-drawer a.active {
+      background: rgba(62,166,255,0.14); color: var(--accent, #3ea6ff);
+    }
+    html[data-theme="light"] .gigtix-mob-drawer {
+      background: #ffffff; border-color: #cbd5e1;
+      box-shadow: 0 16px 40px rgba(15,23,42,0.16);
+    }
+    html[data-theme="light"] .gigtix-mob-drawer a { color: #0f172a; }
+    html[data-theme="light"] .gigtix-mob-drawer a:hover { background: #f1f5f9; }
+    html[data-theme="light"] .gigtix-mob-drawer a.active { background: #eff6ff; color: #1d4ed8; }
+    @keyframes gigtixMobPop {
+      from { opacity: 0; transform: scale(0.94) translateY(-4px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .gigtix-mob-sep { height: 1px; background: var(--border, #2a2a2a); margin: 4px 6px; }
+    .gigtix-mob-theme {
+      width: 100%; padding: 10px 12px; border: 0; border-radius: 9px;
+      background: transparent; color: var(--text, #f1f1f1);
+      font: 600 13px inherit; cursor: pointer; text-align: left;
+      display: flex; align-items: center; gap: 8px; transition: background .12s;
+    }
+    .gigtix-mob-theme:hover { background: rgba(255,255,255,0.08); }
+    .gigtix-mob-theme svg { width: 15px; height: 15px; flex-shrink: 0; }
+    html[data-theme="light"] .gigtix-mob-sep { background: #e2e8f0; }
+    html[data-theme="light"] .gigtix-mob-theme { color: #0f172a; }
+    html[data-theme="light"] .gigtix-mob-theme:hover { background: #f1f5f9; }
+    @media (max-width: 768px) {
+      .gigtix-mob-btn { display: inline-flex; }
+      .gigtix-theme-btn { display: none !important; }
+      header .nav-links, header .top-nav, nav .nav-links { display: none !important; }
+    }
 
     html[data-theme="light"] {
       --bg: #f4f6fa;
@@ -307,12 +369,19 @@
 
   const SUN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
   const MOON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  const MENU_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+  const CLOSE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6l-12 12"/></svg>';
 
   function updateBtn(btn, mode) {
     const isLight = mode === 'light';
     btn.innerHTML = isLight ? MOON_SVG : SUN_SVG;
     btn.title = isLight ? 'ダークモードに切替' : 'ライトモードに切替';
     btn.setAttribute('aria-label', btn.title);
+  }
+
+  function updateMobThemeBtn(btn, mode) {
+    const isLight = mode === 'light';
+    btn.innerHTML = (isLight ? MOON_SVG : SUN_SVG) + '<span>' + (isLight ? 'ダークモードに切替' : 'ライトモードに切替') + '</span>';
   }
 
   function toggleTheme() {
@@ -322,6 +391,66 @@
     } else {
       applyTheme(next);
     }
+  }
+
+  function mountMobileMenu(host) {
+    if (document.getElementById('gigtixMobBtn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'gigtixMobBtn';
+    btn.className = 'gigtix-mob-btn';
+    btn.innerHTML = MENU_SVG;
+    btn.setAttribute('aria-label', 'メニューを開く');
+    btn.setAttribute('aria-expanded', 'false');
+
+    const drawer = document.createElement('div');
+    drawer.id = 'gigtixMobDrawer';
+    drawer.className = 'gigtix-mob-drawer hidden';
+    const path = location.pathname.replace(/\/index\.html$/, '/');
+    const items = [
+      { label: 'GigTix トップ', href: '/', match: p => p === '/' || p === '/index.html' },
+      { label: 'KeyDeck', href: '/keydeck', match: p => p.startsWith('/keydeck') },
+      { label: 'UtaDeck', href: '/repertoire', match: p => p.startsWith('/repertoire') },
+      { label: 'LyricDeck', href: '/lyrics-to-slides', match: p => p.startsWith('/lyrics-to-slides') },
+      { label: 'お問い合わせ', href: '/contact.html', match: p => p.startsWith('/contact') }
+    ];
+    items.forEach(it => {
+      const a = document.createElement('a');
+      a.href = it.href;
+      a.textContent = it.label;
+      if (it.match(path)) a.classList.add('active');
+      drawer.append(a);
+    });
+
+    const sep = document.createElement('div');
+    sep.className = 'gigtix-mob-sep';
+    const mobThemeBtn = document.createElement('button');
+    mobThemeBtn.type = 'button';
+    mobThemeBtn.id = 'gigtixMobThemeBtn';
+    mobThemeBtn.className = 'gigtix-mob-theme';
+    updateMobThemeBtn(mobThemeBtn, root.dataset.theme || 'dark');
+    mobThemeBtn.onclick = () => toggleTheme();
+    drawer.append(sep, mobThemeBtn);
+
+    const closeDrawer = () => {
+      drawer.classList.add('hidden');
+      btn.innerHTML = MENU_SVG;
+      btn.setAttribute('aria-expanded', 'false');
+    };
+    btn.onclick = e => {
+      e.stopPropagation();
+      const willOpen = drawer.classList.contains('hidden');
+      drawer.classList.toggle('hidden', !willOpen);
+      btn.innerHTML = willOpen ? CLOSE_SVG : MENU_SVG;
+      btn.setAttribute('aria-expanded', String(willOpen));
+    };
+    document.addEventListener('click', e => {
+      if (!drawer.classList.contains('hidden') && !drawer.contains(e.target) && e.target !== btn) closeDrawer();
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
+    host.append(btn);
+    document.body.append(drawer);
   }
 
   function mountButton() {
@@ -335,6 +464,7 @@
     updateBtn(btn, root.dataset.theme || 'dark');
     btn.onclick = toggleTheme;
     host.append(btn);
+    mountMobileMenu(host);
   }
 
   if (document.readyState === 'loading') {
