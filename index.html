@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GigTix | 歌配信・音楽クリエイター向け無料Webツール</title>
-  <meta name="description" content="GigTixは歌配信・カラオケ練習・音楽活動に役立つ無料Webツール（リアルタイムキー変更KeyDeck・歌詞スライド自動変換）を提供するクリエイター向けサイトです。">
-  <meta name="keywords" content="KeyDeck,キー変更,カラオケ,歌配信,歌詞スライド,プロンプター,無料ツール,GigTix">
+  <meta name="description" content="GigTixは歌配信・カラオケ練習・音楽活動に役立つ無料Webツール（リアルタイムキー変更KeyDeck・持ち曲＆リクエスト管理UtaDeck・歌詞スライド自動変換LyricDeck）を提供するクリエイター向けサイトです。">
+  <meta name="keywords" content="KeyDeck,UtaDeck,LyricDeck,キー変更,カラオケ,歌配信,持ち曲リスト,歌詞スライド,プロンプター,無料ツール,GigTix">
   <meta property="og:title" content="GigTix | 歌配信・音楽クリエイター向け無料ツール＆Noteまとめ">
   <meta property="og:description" content="リアルタイムキー変更ツールKeyDeck・歌詞スライド自動作成ツールを無料公開中。音楽・配信ノウハウのNoteも集約。">
   <meta property="og:url" content="https://gigtix.jp">
@@ -26,7 +26,12 @@
       --text: #f1f1f1;
     }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: smooth; color-scheme: dark; }
+    * { scrollbar-width: thin; scrollbar-color: #333 transparent; }
+    *::-webkit-scrollbar { width: 8px; height: 8px; }
+    *::-webkit-scrollbar-track { background: transparent; }
+    *::-webkit-scrollbar-thumb { background: #303030; border-radius: 999px; }
+    *::-webkit-scrollbar-thumb:hover { background: #484848; }
     body {
       font-family: 'DM Sans', 'Noto Sans JP', sans-serif;
       background: var(--bg);
@@ -74,7 +79,7 @@
     }
     .hero::before {
       content: ''; position: absolute; inset: 0; pointer-events: none;
-      background: radial-gradient(ellipse 75% 55% at 50% 0%, rgba(62,166,255,0.11) 0%, transparent 72%);
+      background: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(255,255,255,0.04) 0%, transparent 70%);
     }
     .hero-tag {
       display: inline-flex; align-items: center; gap: 8px;
@@ -177,25 +182,83 @@
     .mockup-lyric { font-weight: 700; text-align: center; line-height: 1.6; }
     .mockup-next { position: absolute; bottom: 8px; font-size: 9px; color: #777; }
 
-    /* ── NOTES SECTION ── */
-    #notes { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-    .notes-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 16px; margin-top: 32px;
+    /* ── NOTES SECTION (3D CENTER-FOCUS CAROUSEL) ── */
+    #notes { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); overflow: hidden; }
+    .cf-stage {
+      position: relative; margin-top: 28px;
+      height: 360px; perspective: 1100px;
+      display: flex; align-items: center; justify-content: center;
+      user-select: none; touch-action: pan-y;
     }
     .note-card {
-      background: var(--bg); border: 1px solid var(--border); border-radius: 14px;
-      padding: 24px; display: flex; flex-direction: column; gap: 10px;
-      text-decoration: none; color: inherit; transition: border-color .18s, transform .18s;
+      position: absolute; top: 50%; left: 50%;
+      width: min(390px, 82vw);
+      background: var(--bg); border: 1px solid var(--border); border-radius: 16px;
+      overflow: hidden; display: flex; flex-direction: column;
+      text-decoration: none; color: inherit;
+      transform-style: preserve-3d;
+      transition: transform .48s cubic-bezier(.22, 1, .36, 1), opacity .42s ease, border-color .25s ease, box-shadow .35s ease;
+      will-change: transform, opacity;
     }
-    .note-card:hover { border-color: #3f3f3f; transform: translateY(-2px); }
-    .note-tag {
-      display: inline-flex; width: fit-content; padding: 3px 10px; border-radius: 999px;
-      font-size: 11px; font-weight: 600; background: rgba(62,166,255,0.12); color: var(--accent);
+    .note-card.pos-center {
+      z-index: 3; opacity: 1; cursor: pointer;
+      border-color: rgba(62,166,255,0.5);
+      box-shadow: 0 22px 54px rgba(0,0,0,0.62);
+      transform: translate(-50%, -50%) translateX(0) scale(1) rotateY(0deg);
     }
-    .note-title { font-size: 16px; font-weight: 700; color: var(--white); line-height: 1.45; }
-    .note-desc { font-size: 13px; color: var(--muted); line-height: 1.7; flex: 1; }
-    .note-meta { font-size: 12px; color: var(--accent); font-weight: 600; }
+    .note-card.pos-left {
+      z-index: 2; opacity: .55; cursor: pointer;
+      transform: translate(-50%, -50%) translateX(-72%) scale(.84) rotateY(18deg);
+    }
+    .note-card.pos-left:hover { opacity: .8; }
+    .note-card.pos-right {
+      z-index: 2; opacity: .55; cursor: pointer;
+      transform: translate(-50%, -50%) translateX(72%) scale(.84) rotateY(-18deg);
+    }
+    .note-card.pos-right:hover { opacity: .8; }
+    .note-card.pos-hidden-l {
+      z-index: 1; opacity: 0; pointer-events: none;
+      transform: translate(-50%, -50%) translateX(-125%) scale(.68) rotateY(28deg);
+    }
+    .note-card.pos-hidden-r {
+      z-index: 1; opacity: 0; pointer-events: none;
+      transform: translate(-50%, -50%) translateX(125%) scale(.68) rotateY(-28deg);
+    }
+    .cf-nav {
+      display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px;
+    }
+    .cf-btn {
+      width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border);
+      background: var(--bg); color: var(--white); font-size: 20px; line-height: 1;
+      cursor: pointer; display: grid; place-items: center; transition: border-color .15s, background .15s, transform .1s;
+    }
+    .cf-btn:hover { border-color: var(--accent); background: #1e2430; }
+    .cf-btn:active { transform: scale(0.92); }
+    .cf-dots { display: flex; gap: 7px; align-items: center; }
+    .cf-dot {
+      width: 8px; height: 8px; border-radius: 999px; border: 0; padding: 0;
+      background: #3a3a3a; cursor: pointer; transition: width .22s ease, background .22s ease;
+    }
+    .cf-dot.active { width: 22px; background: var(--accent); }
+    @media (max-width: 640px) {
+      .cf-stage { height: 340px; }
+      .note-card.pos-left  { transform: translate(-50%, -50%) translateX(-56%) scale(.82) rotateY(14deg); }
+      .note-card.pos-right { transform: translate(-50%, -50%) translateX(56%) scale(.82) rotateY(-14deg); }
+    }
+    .note-thumb {
+      width: 100%; aspect-ratio: 16/9; object-fit: cover; background: #101010; display: block;
+    }
+    .note-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .note-date { font-family: Consolas, monospace; font-size: 11px; color: var(--muted); }
+    .note-title { font-size: 15px; font-weight: 700; color: var(--white); line-height: 1.45; }
+    .note-desc { font-size: 12.5px; color: var(--muted); line-height: 1.65; flex: 1; }
+    .note-meta { font-size: 12px; color: var(--accent); font-weight: 600; margin-top: 4px; }
+    .note-skeleton {
+      margin-top: 28px; height: 220px; border-radius: 14px; border: 1px solid var(--border);
+      background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.03) 75%);
+      background-size: 200% 100%; animation: noteShimmer 1.3s infinite linear;
+    }
+    @keyframes noteShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 
     /* ── AD MID ── */
     .ad-mid {
@@ -212,13 +275,25 @@
     }
     .changelog-item {
       background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
-      padding: 14px 18px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+      padding: 16px 20px; display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap;
     }
     .changelog-date {
       font-family: Consolas, monospace; font-size: 12px; font-weight: 700;
-      color: var(--accent); min-width: 92px;
+      color: var(--accent); min-width: 92px; padding-top: 2px;
     }
-    .changelog-text { font-size: 13px; color: var(--text); flex: 1; }
+    .changelog-entries {
+      flex: 1; min-width: 240px; list-style: none; display: flex; flex-direction: column; gap: 6px;
+    }
+    .changelog-entries li {
+      font-size: 13px; color: var(--text); display: flex; align-items: baseline; gap: 8px; line-height: 1.55;
+    }
+    .cl-tag {
+      font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 5px;
+      flex-shrink: 0; letter-spacing: .3px;
+    }
+    .cl-tag.add { background: rgba(62,166,255,0.14); color: var(--accent); }
+    .cl-tag.ui  { background: rgba(34,197,94,0.14); color: #22c55e; }
+    .cl-tag.fix { background: rgba(245,158,11,0.14); color: #f59e0b; }
     .rights-notice {
       margin-top: 28px; padding: 16px 20px; border-radius: 12px;
       background: rgba(255,255,255,0.03); border: 1px solid var(--border);
@@ -263,6 +338,8 @@
       .tool-info { padding: 28px 22px; }
     }
   </style>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script src="/theme.js"></script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7732194712555913" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -272,27 +349,27 @@
   <div class="nav-links">
     <a href="#tools">無料ツール</a>
     <a href="/keydeck">KeyDeck</a>
-    <a href="/lyrics-to-slides">歌詞スライド</a>
-    <a href="#changelog">更新履歴</a>
+    <a href="/repertoire">UtaDeck</a>
+    <a href="/lyrics-to-slides">LyricDeck</a>
+    <a href="#notes">Note</a>
     <a href="contact.html">お問い合わせ</a>
   </div>
   <a class="nav-cta" href="/keydeck">KeyDeckを使う →</a>
 </nav>
 
 <section class="hero">
-  <div class="hero-tag">Free Creator Tools</div>
   <h1>TOOLS FOR <em>CREATORS.</em></h1>
-  <p class="hero-sub">歌配信・カラオケ練習・ライブ演出にすぐ使えるブラウザ完結の無料 Web ツールを提供しています。</p>
+  <p class="hero-sub">歌配信・カラオケ練習・ライブ演出にすぐ使える、登録不要・ブラウザ完結の無料ツール。</p>
   <div class="hero-btns">
-    <a class="btn-primary" href="/keydeck">🎹 KeyDeck（キー変更）を使う</a>
-    <a class="btn-ghost" href="/lyrics-to-slides">🎤 歌詞スライドを作る</a>
+    <a class="btn-primary" href="/keydeck">KeyDeck を使う</a>
+    <a class="btn-ghost" href="/repertoire">UtaDeck を使う</a>
+    <a class="btn-ghost" href="/lyrics-to-slides">LyricDeck を使う</a>
   </div>
 </section>
 
 <!-- TOOLS -->
 <section id="tools">
   <div class="section-inner">
-    <div class="section-label">Free Tools</div>
     <h2 class="section-title">今すぐ使える無料ツール</h2>
     <p class="section-desc">すべて登録不要・ブラウザ完結で動作します。音源やテキストは外部サーバーに送信されません。</p>
 
@@ -320,7 +397,31 @@
 
     <div class="tool-card">
       <div class="tool-info">
-        <div class="tool-title">歌詞スライド<span>変換ツール</span></div>
+        <div class="tool-title">UtaDeck <span>持ち曲リスト＆リクエスト</span></div>
+        <p style="font-size:14px;color:var(--muted);line-height:1.8">自分のレパートリー（曲名・キー・タグ・オケ URL）をまとめて管理。配信中に「次に歌ってほしい曲」の視聴者投票 URL もワンクリックで発行できます。</p>
+        <ul class="tool-features">
+          <li>KeyDeck と双方向連携（保存曲の取り込み＆1クリックで即再生）</li>
+          <li>タグ絞り込み・ランダム選曲で「次なに歌う？」を即解決</li>
+          <li>選んだ曲で視聴者が投票できるリアルタイムアンケート URL を発行</li>
+          <li>ログイン不要・視聴者向けの持ち曲閲覧 URL もワンクリック共有</li>
+        </ul>
+        <a class="btn-primary" href="/repertoire" style="margin-top:6px;width:fit-content">UtaDeck を使う →</a>
+      </div>
+      <div class="tool-visual">
+        <div class="slide-mockup" style="gap:8px;align-items:stretch;padding:18px">
+          <div class="mockup-badge">リクエスト受付中</div>
+          <div style="font-size:12px;font-weight:700;color:var(--white)">次に歌ってほしい曲</div>
+          <div style="font-size:11px;color:#6ee787">1位 夜明けのメロディ（+2）</div>
+          <div style="height:6px;background:#262626;border-radius:999px;overflow:hidden"><div style="width:65%;height:100%;background:#22c55e"></div></div>
+          <div style="font-size:11px;color:var(--accent)">2位 星降るステージ（-1）</div>
+          <div style="height:6px;background:#262626;border-radius:999px;overflow:hidden"><div style="width:35%;height:100%;background:#3ea6ff"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tool-card">
+      <div class="tool-info">
+        <div class="tool-title">LyricDeck <span>歌詞スライド変換</span></div>
         <p style="font-size:14px;color:var(--muted);line-height:1.8">歌詞をコピペするだけで、ライブ・合唱・配信で使える PowerPoint スライドを自動生成。API 不要・登録不要で完全無料。</p>
         <ul class="tool-features">
           <li>ブロック自動分割（Aメロ・サビ・間奏など）＆入力内容の自動保存</li>
@@ -328,42 +429,69 @@
           <li>繰り返し歌詞の回数バッジ＆次の歌詞プレビュー</li>
           <li>KeyDeck セットリスト連携＆複数曲まとめて PowerPoint / ZIP 出力</li>
         </ul>
-        <a class="btn-primary" href="/lyrics-to-slides" style="margin-top:6px;width:fit-content">歌詞スライドを作る →</a>
+        <a class="btn-primary" href="/lyrics-to-slides" style="margin-top:6px;width:fit-content">LyricDeck を使う →</a>
       </div>
       <div class="tool-visual">
         <div class="slide-mockup">
           <div class="mockup-badge">2回目</div>
           <div class="mockup-lyric" style="color:#fff;font-size:15px">
-            ば・く・れ・つ<br>
+            夜空の向こうへ<br>
             <span style="color:#60a5fa">君の声が</span><br>
-            <span style="color:#f87171">聞こえる</span>
+            <span style="color:#f87171">響いてる</span>
           </div>
-          <div class="mockup-next">NEXT ▶  愛してるよ、ずっと</div>
+          <div class="mockup-next">NEXT ▶  明日へと続くメロディ</div>
         </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- Note セクションは記事公開後に再表示します -->
+<!-- NOTES (自動同期: https://note.com/urakata_ojiji) -->
+<section id="notes">
+  <div class="section-inner">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap">
+      <div>
+        <h2 class="section-title">Note 記事</h2>
+        <p class="section-desc">歌配信・ツールの活用メモを Note で公開しています。新しい記事を公開すると自動で反映されます。</p>
+      </div>
+      <a class="btn-ghost" href="https://note.com/urakata_ojiji" target="_blank" rel="noopener noreferrer" style="padding:9px 16px;font-size:13px">Note 一覧 →</a>
+    </div>
+    <div class="note-skeleton" id="notesSkeleton"></div>
+    <div class="cf-stage" id="notesGrid" style="display:none"></div>
+    <div class="cf-nav" id="notesNav" style="display:none">
+      <button type="button" class="cf-btn" id="notesPrev" aria-label="前の記事">‹</button>
+      <div class="cf-dots" id="notesDots"></div>
+      <button type="button" class="cf-btn" id="notesNext" aria-label="次の記事">›</button>
+    </div>
+  </div>
+</section>
 
 <!-- CHANGELOG & RIGHTS NOTICE -->
 <section id="changelog">
   <div class="section-inner">
-    <div class="section-label">Updates</div>
     <h2 class="section-title">更新履歴</h2>
     <div class="changelog-list">
       <div class="changelog-item">
-        <span class="changelog-date">2026-12-22</span>
-        <span class="changelog-text">KeyDeck に速度調整・A-B区間リピート・セットリストURL共有＆書き出しを追加。歌詞スライドとのセットリスト連携・自動保存・広告整理に対応。</span>
+        <span class="changelog-date">2026-12-26</span>
+        <ul class="changelog-entries">
+          <li><span class="cl-tag add">機能追加</span><span>UtaDeck（持ち曲リスト＆視聴者リクエスト /repertoire）を公開（KeyDeck 連携・カスタムデザイン・CSV 読込・リアルタイム投票）</span></li>
+          <li><span class="cl-tag add">機能追加</span><span>ダーク／ライトモード切替を追加</span></li>
+          <li><span class="cl-tag ui">UI 最適化</span><span>全ページのレイアウト・マイクロインタラクション・配色バランスを統一</span></li>
+          <li><span class="cl-tag fix">セキュリティ</span><span>KeyDeck 拡張機能 v0.13.2 更新通知、YouTube URL 検証・XSS 対策・セキュリティヘッダーを強化</span></li>
+        </ul>
       </div>
       <div class="changelog-item">
         <span class="changelog-date">2026-12-22</span>
-        <span class="changelog-text">KeyDeck 拡張機能（v0.13.1）の先行版 ZIP 直接ダウンロードと30秒導入ガイドを公開。</span>
+        <ul class="changelog-entries">
+          <li><span class="cl-tag add">機能追加</span><span>KeyDeck 拡張機能の先行版 ZIP 配布、速度調整・A-B 区間リピート・セトリ URL 共有を追加</span></li>
+          <li><span class="cl-tag add">機能追加</span><span>LyricDeck（歌詞スライド変換）の入力自動保存と KeyDeck セットリスト連携を追加</span></li>
+        </ul>
       </div>
       <div class="changelog-item">
         <span class="changelog-date">2026-06-03</span>
-        <span class="changelog-text">GigTix 公開（KeyDeck リアルタイムキー変更・歌詞スライド自動変換ツール）。</span>
+        <ul class="changelog-entries">
+          <li><span class="cl-tag add">公開</span><span>GigTix 公開（KeyDeck リアルタイムキー変更・LyricDeck 歌詞スライド自動変換）</span></li>
+        </ul>
       </div>
     </div>
 
@@ -386,7 +514,9 @@
         <div class="footer-col">
           <h4>無料ツール</h4>
           <a href="/keydeck">KeyDeck（キー変更）</a>
-          <a href="/lyrics-to-slides">歌詞スライド変換</a>
+          <a href="/repertoire">UtaDeck（持ち曲・リクエスト）</a>
+          <a href="/lyrics-to-slides">LyricDeck（歌詞スライド）</a>
+          <a href="#notes">Note 記事</a>
           <a href="#changelog">更新履歴</a>
         </div>
         <div class="footer-col">
@@ -406,5 +536,153 @@
   </div>
 </footer>
 
+<script>
+(() => {
+  const FALLBACK_NOTES = [
+    {
+      title: '【無料】YouTubeのカラオケ音源を高音質でキー変更できるWebアプリがすごい',
+      link: 'https://note.com/urakata_ojiji/n/n6da388222963',
+      thumb: 'https://assets.st-note.com/production/uploads/images/353515921/rectangle_large_type_2_86e292535289e05ac79518244384625b.png?width=800',
+      excerpt: 'YouTubeのカラオケ音源を高音質にリアルタイムキー変更＆出力先切替できる無料WebアプリKeyDeckの紹介。',
+      date: '2026-12-22'
+    },
+    {
+      title: 'Fender Studio Pro × Voicemeeter Bananaで作る最高の歌配信環境｜テンプレート付き',
+      link: 'https://note.com/urakata_ojiji/n/nb68a5801c3e6',
+      thumb: 'https://assets.st-note.com/production/uploads/images/352371902/rectangle_large_type_2_ac0cc09bfb0fe2b8a657d4a66ee8bb7b.png?width=800',
+      excerpt: 'Fender Studio Pro と Voicemeeter Banana を組み合わせて作る高音質な歌配信環境とテンプレートの解説。',
+      date: '2026-12-20'
+    }
+  ];
+
+  const PROFILE_CARD = {
+    title: 'うらかたおじさんの Note 記事一覧',
+    link: 'https://note.com/urakata_ojiji',
+    thumb: '',
+    excerpt: '歌配信・音響ルーティング・ツール活用のノウハウを随時更新中。新しい記事を公開するとこのカルーセルに自動で追加されます。',
+    date: 'note.com/urakata_ojiji'
+  };
+
+  let cfItems = [], cfCards = [], cfIdx = 0;
+
+  function updateCoverFlow() {
+    const n = cfCards.length;
+    if (!n) return;
+    cfCards.forEach((card, i) => {
+      let diff = (i - cfIdx + n) % n;
+      if (diff > n / 2) diff -= n;
+      card.classList.remove('pos-center', 'pos-left', 'pos-right', 'pos-hidden-l', 'pos-hidden-r');
+      if (diff === 0) card.classList.add('pos-center');
+      else if (diff === -1) card.classList.add('pos-left');
+      else if (diff === 1) card.classList.add('pos-right');
+      else if (diff < -1) card.classList.add('pos-hidden-l');
+      else card.classList.add('pos-hidden-r');
+    });
+    document.querySelectorAll('#notesDots .cf-dot').forEach((d, i) => d.classList.toggle('active', i === cfIdx));
+  }
+
+  function stepCoverFlow(dir) {
+    if (!cfCards.length) return;
+    cfIdx = (cfIdx + dir + cfCards.length) % cfCards.length;
+    updateCoverFlow();
+  }
+
+  function renderNotes(rawItems) {
+    const sk = document.getElementById('notesSkeleton');
+    const stage = document.getElementById('notesGrid');
+    const nav = document.getElementById('notesNav');
+    const dots = document.getElementById('notesDots');
+    if (sk) sk.style.display = 'none';
+    if (!stage) return;
+
+    cfItems = rawItems.filter(it => /^https:\/\/note\.com\//.test(it.link || ''));
+    // Ensure at least 3 cards so left/center/right 3D CoverFlow always looks balanced
+    if (cfItems.length < 3) cfItems.push(PROFILE_CARD);
+
+    stage.innerHTML = '';
+    dots.innerHTML = '';
+    cfCards = [];
+    cfIdx = 0;
+
+    cfItems.forEach((item, idx) => {
+      const a = document.createElement('a');
+      a.className = 'note-card';
+      a.href = item.link;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.addEventListener('click', e => {
+        if (idx !== cfIdx) {
+          e.preventDefault();
+          cfIdx = idx;
+          updateCoverFlow();
+        }
+      });
+
+      if (item.thumb && /^https:\/\//.test(item.thumb)) {
+        const img = document.createElement('img');
+        img.className = 'note-thumb';
+        img.src = item.thumb;
+        img.alt = item.title || '';
+        img.loading = 'lazy';
+        img.onerror = () => img.remove();
+        a.append(img);
+      }
+      const body = document.createElement('div');
+      body.className = 'note-body';
+      if (item.date) {
+        const d = document.createElement('div');
+        d.className = 'note-date';
+        d.textContent = item.date;
+        body.append(d);
+      }
+      const t = document.createElement('div');
+      t.className = 'note-title';
+      t.textContent = item.title || '';
+      body.append(t);
+      if (item.excerpt) {
+        const p = document.createElement('div');
+        p.className = 'note-desc';
+        p.textContent = item.excerpt;
+        body.append(p);
+      }
+      const m = document.createElement('div');
+      m.className = 'note-meta';
+      m.textContent = 'Note で読む →';
+      body.append(m);
+      a.append(body);
+      stage.append(a);
+      cfCards.push(a);
+
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'cf-dot';
+      dot.setAttribute('aria-label', `${idx + 1}番目の記事`);
+      dot.onclick = () => { cfIdx = idx; updateCoverFlow(); };
+      dots.append(dot);
+    });
+
+    stage.style.display = 'flex';
+    if (nav) nav.style.display = 'flex';
+    updateCoverFlow();
+  }
+
+  document.getElementById('notesPrev')?.addEventListener('click', () => stepCoverFlow(-1));
+  document.getElementById('notesNext')?.addEventListener('click', () => stepCoverFlow(1));
+
+  // Touch swipe support on stage
+  let touchStartX = 0;
+  const stageEl = document.getElementById('notesGrid');
+  stageEl?.addEventListener('touchstart', e => { touchStartX = e.touches[0]?.clientX || 0; }, { passive: true });
+  stageEl?.addEventListener('touchend', e => {
+    const dx = (e.changedTouches[0]?.clientX || 0) - touchStartX;
+    if (Math.abs(dx) > 40) stepCoverFlow(dx < 0 ? 1 : -1);
+  }, { passive: true });
+
+  fetch('/.netlify/functions/note-feed')
+    .then(r => (r.ok ? r.json() : Promise.reject()))
+    .then(data => renderNotes(Array.isArray(data.items) && data.items.length ? data.items : FALLBACK_NOTES))
+    .catch(() => renderNotes(FALLBACK_NOTES));
+})();
+</script>
 </body>
 </html>

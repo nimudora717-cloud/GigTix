@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>歌詞スライド変換ツール - 無料・登録不要 | GigTix</title>
-  <meta name="description" content="歌詞をコピペするだけでライブ・合唱・イベント用PowerPointスライドを無料自動作成。デュエット対応・繰り返し回数表示・次の歌詞プレビュー・複数曲一括ダウンロード。API不要で完全無料。">
-  <meta name="keywords" content="歌詞スライド,プロンプター,PowerPoint自動作成,ライブ,合唱,デュエット,歌詞 スライド 無料,プロンプター 作り方">
-  <meta property="og:title" content="歌詞スライド変換ツール | GigTix">
+  <title>LyricDeck | 歌詞スライド自動変換ツール — GigTix</title>
+  <meta name="description" content="LyricDeckは歌詞をコピペするだけでライブ・合唱・イベント用PowerPointスライドを無料自動作成できるツール。デュエット対応・繰り返し回数表示・次の歌詞プレビュー・複数曲一括ダウンロード対応。">
+  <meta name="keywords" content="LyricDeck,歌詞スライド,プロンプター,PowerPoint自動作成,ライブ,合唱,デュエット,歌詞 スライド 無料,プロンプター 作り方">
+  <meta property="og:title" content="LyricDeck | 歌詞スライド自動変換ツール — GigTix">
   <meta property="og:description" content="歌詞をコピペするだけでライブ用PowerPointを無料作成。デュエット・繰り返し対応。">
   <meta property="og:url" content="https://gigtix.jp/lyrics-to-slides.html">
   <meta property="og:type" content="website">
@@ -103,12 +103,37 @@
 
     /* ── Buttons ── */
     .btn {
+      position: relative; overflow: hidden;
       border: none; cursor: pointer; border-radius: 10px;
       font-family: inherit; font-weight: 600;
       transition: all .15s;
       display: flex; align-items: center; justify-content: center; gap: 7px;
     }
+    .btn:active:not(:disabled), .sync-btn:active { transform: scale(0.96); }
     .btn:disabled { opacity: .45; cursor: not-allowed; transform: none !important; }
+    .toast-bar {
+      position: fixed; top: 68px; left: 50%; z-index: 10000;
+      transform: translate(-50%, -18px); opacity: 0; pointer-events: none;
+      padding: 9px 18px; border-radius: 999px;
+      background: rgba(20, 24, 34, 0.94); border: 1px solid rgba(62,166,255,0.45);
+      color: #f8fafc; font-size: 13px; font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.5); backdrop-filter: blur(10px);
+      transition: transform .22s cubic-bezier(.2,.8,.2,1), opacity .22s ease;
+      max-width: calc(100vw - 32px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .toast-bar.show { transform: translate(-50%, 0); opacity: 1; }
+    .ripple-wave {
+      position: absolute; border-radius: 50%; pointer-events: none;
+      background: rgba(255,255,255,0.28); transform: scale(0);
+      animation: rippleAnim .5s ease-out forwards;
+    }
+    @keyframes rippleAnim { to { transform: scale(2.8); opacity: 0; } }
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .input-shake { animation: shakeAnim .36s ease; border-color: var(--red) !important; }
     .btn-amber {
       background: var(--text);
       color: #0f0f0f; padding: 12px 20px; font-size: 14px; font-weight: 700;
@@ -809,20 +834,23 @@
       .top-nav { gap: 12px; }
     }
   </style>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script src="/theme.js"></script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7732194712555913" crossorigin="anonymous"></script>
 </head>
 <body>
 
 <header>
   <a class="logo" href="/lyrics-to-slides">
-    <div class="logo-icon">🎤</div>
-    <span class="logo-text">歌詞スライド変換</span>
+    <div class="logo-icon">♪</div>
+    <span class="logo-text">LyricDeck</span>
     <span class="badge">無料</span>
   </a>
   <nav class="top-nav">
     <a href="/">GigTix トップ</a>
-    <a href="/lyrics-to-slides" class="active">歌詞スライド</a>
     <a href="/keydeck">KeyDeck</a>
+    <a href="/repertoire">UtaDeck</a>
+    <a href="/lyrics-to-slides" class="active">LyricDeck</a>
     <a href="/contact.html">お問い合わせ</a>
   </nav>
 </header>
@@ -1203,12 +1231,14 @@
       <div>
         <a href="/">トップ</a>
         <a href="/keydeck">KeyDeck</a>
+        <a href="/repertoire">UtaDeck</a>
         <a href="/privacy.html">プライバシーポリシー</a>
         <a href="/contact.html">お問い合わせ</a>
       </div>
     </div>
   </div>
 </footer>
+<div class="toast-bar" id="toastBar" role="status" aria-live="polite"></div>
 
 <script>
 // ═══════════════════════════════════════════════
@@ -3297,10 +3327,42 @@ function syncAll() {
 function esc(s) {
   return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
+let _toastTimer = 0;
+function showToast(msg) {
+  const el = document.getElementById('toastBar');
+  if (!el || !msg) return;
+  el.textContent = String(msg).replace(/<[^>]*>/g, '');
+  el.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+function shakeInput(el) {
+  if (!el) return;
+  el.classList.remove('input-shake');
+  void el.offsetWidth;
+  el.classList.add('input-shake');
+  el.focus();
+  setTimeout(() => el.classList.remove('input-shake'), 420);
+}
+document.addEventListener('pointerdown', e => {
+  const target = e.target.closest('.btn');
+  if (!target || target.disabled) return;
+  const rect = target.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height);
+  const wave = document.createElement('span');
+  wave.className = 'ripple-wave';
+  wave.style.width = wave.style.height = size + 'px';
+  wave.style.left = (e.clientX - rect.left - size / 2) + 'px';
+  wave.style.top = (e.clientY - rect.top - size / 2) + 'px';
+  target.append(wave);
+  setTimeout(() => wave.remove(), 520);
+});
 function setStatus(id,html,cls='') {
   const el = document.getElementById(id);
   el.innerHTML = html;
   el.className = 'status'+(cls?' '+cls:'');
+  if (html) showToast(html);
+  if (cls === 'err' && id === 'parseStatus') shakeInput(document.getElementById('lyricsInput'));
 }
 
 // ═══════════════════════════════════════════════

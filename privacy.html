@@ -33,6 +33,8 @@
     a { color: var(--amber); }
     footer { text-align: center; padding: 32px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
   </style>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script src="/theme.js"></script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7732194712555913" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -43,7 +45,7 @@
 
 <div class="page-wrap">
   <h1>PRIVACY POLICY</h1>
-  <p class="updated">最終更新日：2026年12月22日</p>
+  <p class="updated">最終更新日：2026年12月26日</p>
 
   <p>GigTix（以下「当サービス」）は、ユーザーのプライバシーを尊重し、個人情報の保護に努めます。本プライバシーポリシーは、当サービスにおける個人情報の取り扱いについて説明するものです。</p>
 
@@ -68,6 +70,15 @@
     <li><strong>設定情報のローカル保存：</strong>キー設定値、音量、品質・分離モード、選択したオーディオ出力デバイス ID、セットリストは、お客様のブラウザ内（<code>chrome.storage.local</code> / <code>localStorage</code>）にのみ保存され、外部へ送信されません。</li>
     <li><strong>個人データの非収集・非販売：</strong>KeyDeck 拡張機能は、閲覧履歴、認証情報、個人情報、その他いかなるユーザーデータも収集・追跡・第三者提供・販売を行いません。</li>
     <li><strong>最小権限の原則：</strong><code>tabCapture</code>・<code>activeTab</code>・<code>offscreen</code>・<code>storage</code> 権限は、ユーザーが明示的に開始操作を行ったタブのリアルタイム音声加工および設定保存のみに使用します。</li>
+  </ul>
+
+  <h2>2-3. UtaDeck（持ち曲リスト・リクエスト機能 /repertoire）におけるデータの取り扱い</h2>
+  <p>当サービスが提供する「UtaDeck」では、以下の通りにデータを取り扱います。</p>
+  <ul>
+    <li><strong>持ち曲データのローカル保存：</strong>ご自身が管理する持ち曲リストおよびデザイン設定は、お使いのブラウザ内（<code>localStorage</code>）に保存されます。</li>
+    <li><strong>公開ページ・リクエスト投票データ：</strong>視聴者向けのリクエスト URL または閲覧用 URL を発行した場合のみ、選択された曲情報・カスタムテーマ設定（背景画像を含む）および投票集計データをサーバー（Netlify Blobs）へ保存します。</li>
+    <li><strong>重複投票防止のためのハッシュ処理：</strong>1 回線 1 票の制限のため、投票時にクライアント IP アドレスおよびブラウザ識別子をソルト付き SHA-256 で不可逆ハッシュ化した値のみを保存します。生の IP アドレスは保存しません。</li>
+    <li><strong>入力補助カタログ：</strong>曲名・アーティスト名の入力サジェスト向上のため、登録された曲名とアーティスト名および登録件数のみを統計情報として保存します。個人を特定できる情報は一切含まれません。</li>
   </ul>
 
   <h2>3. 情報の利用目的</h2>

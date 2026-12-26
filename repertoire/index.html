@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UtaDeck | 持ち曲リスト＆視聴者リクエスト — GigTix</title>
+  <meta name="description" content="UtaDeckは歌配信・カラオケ向けの持ち曲レパートリー管理＆視聴者リクエストツール。KeyDeckと連携してキー記憶・1クリック再生・リアルタイム投票ができます。">
+  <meta property="og:title" content="UtaDeck | 持ち曲リスト＆視聴者リクエスト — GigTix">
+  <meta property="og:url" content="https://gigtix.jp/repertoire">
+  <meta property="og:type" content="website">
+  <link rel="canonical" href="https://gigtix.jp/repertoire">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --surface: #181818;
+      --surface2: #242424;
+      --surface3: #333333;
+      --border: #2a2a2a;
+      --text: #f1f1f1;
+      --muted: #9ca3af;
+      --accent: #3ea6ff;
+      --ok: #22c55e;
+      --danger: #ef4444;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { color-scheme: dark; }
+    * { scrollbar-width: thin; scrollbar-color: #333 transparent; }
+    *::-webkit-scrollbar { width: 8px; height: 8px; }
+    *::-webkit-scrollbar-track { background: transparent; }
+    *::-webkit-scrollbar-thumb { background: #303030; border-radius: 999px; }
+    *::-webkit-scrollbar-thumb:hover { background: #484848; }
+    body {
+      font-family: 'Roboto', 'Noto Sans JP', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+    }
+    .hidden { display: none !important; }
+
+    /* TOPBAR */
+    header.topbar {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; gap: 16px;
+      padding: 0 24px; height: 56px;
+      background: rgba(15,15,15,0.96); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex; align-items: center; gap: 8px;
+      text-decoration: none; color: var(--text); font-weight: 700; font-size: 17px;
+      margin-right: auto;
+    }
+    .brand-icon {
+      width: 28px; height: 22px; border-radius: 6px; background: var(--accent);
+      display: grid; place-items: center; color: #0f0f0f; font-size: 13px; font-weight: 900;
+    }
+    .brand small { color: var(--muted); font-size: 11px; font-weight: 500; margin-left: 2px; }
+    .nav-links { display: flex; gap: 18px; align-items: center; }
+    .nav-links a { font-size: 13px; color: var(--muted); text-decoration: none; }
+    .nav-links a:hover, .nav-links a.active { color: var(--text); }
+
+    /* LAYOUT (1-column clean focus) */
+    main { max-width: 960px; margin: 0 auto; padding: 20px 20px 56px; }
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px;
+    }
+    .panel + .panel { margin-top: 14px; }
+    .panel-h {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .panel-h h2 { font-size: 15px; font-weight: 700; }
+
+    /* CLEAN TOP ACTION BAR + MENU DROPDOWN */
+    .action-bar {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .menu-wrap { position: relative; }
+    .menu-dropdown {
+      position: absolute; top: calc(100% + 6px); left: 0; z-index: 200;
+      min-width: 240px; padding: 6px;
+      background: #1d2028; border: 1px solid #353b48; border-radius: 12px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.6);
+      display: flex; flex-direction: column; gap: 2px;
+      transform-origin: top left;
+      animation: menuPop .16s cubic-bezier(.2,.9,.3,1);
+    }
+    @keyframes menuPop {
+      from { opacity: 0; transform: scale(0.94) translateY(-4px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes confirmPulse {
+      0%   { transform: scale(1); }
+      45%  { transform: scale(1.22); color: var(--accent); }
+      100% { transform: scale(1); }
+    }
+    .pulse-confirm { display: inline-block; animation: confirmPulse .34s ease; }
+    .row-collapsing {
+      opacity: 0 !important; transform: translateX(-10px) scale(0.98) !important;
+      max-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important;
+      margin: 0 !important; border-width: 0 !important; overflow: hidden !important;
+      transition: all .22s ease !important;
+    }
+    .menu-item {
+      width: 100%; text-align: left; padding: 9px 12px; border: 0; border-radius: 8px;
+      background: transparent; color: var(--text); font: 500 13px inherit;
+      cursor: pointer; display: flex; align-items: center; gap: 8px;
+    }
+    .menu-item:hover { background: rgba(255,255,255,0.08); }
+    .menu-sep { height: 1px; background: var(--border); margin: 4px 6px; }
+
+    /* FORM & BUTTONS */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 11px; font-weight: 600; color: var(--muted); }
+    .field input, .field select {
+      height: 38px; padding: 0 12px; border-radius: 8px;
+      background: #121212; border: 1px solid #303030; color: var(--text);
+      font: inherit; font-size: 13px; outline: none;
+    }
+    .field input:focus, .field select:focus { border-color: var(--accent); }
+
+    .tag-presets { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+    .tag-chip {
+      padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface2); color: var(--muted); font: 500 11px inherit; cursor: pointer;
+    }
+    .tag-chip:hover, .tag-chip.active { border-color: var(--accent); color: var(--accent); background: rgba(62,166,255,0.12); }
+
+    .btn {
+      position: relative; overflow: hidden;
+      height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface2); color: var(--text);
+      font: 600 12.5px inherit; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      text-decoration: none; white-space: nowrap;
+      transition: background .15s, border-color .15s, transform .1s ease;
+    }
+    .btn:hover:not(:disabled) { background: var(--surface3); }
+    .btn:active:not(:disabled), .vote-card:active:not(:disabled) { transform: scale(0.96); }
+    .btn:disabled { opacity: .45; cursor: default; }
+
+    /* MICRO-INTERACTIONS: TOAST, RIPPLE, PARTICLES, SKELETON, SHAKE, TOGGLE */
+    .toast-bar {
+      position: fixed; top: 68px; left: 50%; z-index: 1200;
+      transform: translate(-50%, -18px); opacity: 0; pointer-events: none;
+      padding: 9px 18px; border-radius: 999px;
+      background: rgba(20, 24, 34, 0.94); border: 1px solid rgba(62,166,255,0.45);
+      color: #f8fafc; font-size: 13px; font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.5); backdrop-filter: blur(10px);
+      transition: transform .22s cubic-bezier(.2,.8,.2,1), opacity .22s ease;
+      max-width: calc(100vw - 32px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .toast-bar.show { transform: translate(-50%, 0); opacity: 1; }
+    .toast-bar.err { border-color: rgba(239,68,68,0.65); background: rgba(40,14,18,0.95); color: #fecaca; }
+    .ripple-wave {
+      position: absolute; border-radius: 50%; pointer-events: none;
+      background: rgba(255,255,255,0.28); transform: scale(0);
+      animation: rippleAnim .5s ease-out forwards;
+    }
+    @keyframes rippleAnim { to { transform: scale(2.8); opacity: 0; } }
+    .burst-dot {
+      position: fixed; width: 7px; height: 7px; border-radius: 50%; pointer-events: none; z-index: 1300;
+      animation: burstAnim .62s cubic-bezier(.15,.85,.35,1) forwards;
+    }
+    @keyframes burstAnim {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+    }
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .input-shake {
+      animation: shakeAnim .36s ease;
+      border-color: var(--danger) !important;
+      box-shadow: 0 0 0 3px rgba(239,68,68,0.22);
+    }
+    .skeleton-card {
+      height: 210px; border-radius: 14px; border: 1px solid var(--border);
+      background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.03) 75%);
+      background-size: 200% 100%;
+      animation: shimmerAnim 1.3s infinite linear;
+    }
+    @keyframes shimmerAnim { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .toggle-row {
+      display: inline-flex; align-items: center; gap: 10px; margin-top: 10px;
+      font-size: 12.5px; color: var(--muted); cursor: pointer; user-select: none;
+    }
+    .toggle-switch { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .toggle-slider {
+      position: absolute; inset: 0; border-radius: 999px;
+      background: #333; border: 1px solid #444; transition: background .2s, border-color .2s;
+    }
+    .toggle-slider::before {
+      content: ''; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px;
+      border-radius: 50%; background: #f1f5f9; transition: transform .2s cubic-bezier(.3,1.3,.5,1);
+    }
+    .toggle-switch input:checked + .toggle-slider { background: var(--accent); border-color: var(--accent); }
+    .toggle-switch input:checked + .toggle-slider::before { transform: translateX(18px); }
+    .btn.open-active { border-color: var(--accent); color: var(--accent); background: rgba(62,166,255,0.12); }
+    .btn-accent { background: var(--accent); color: #0f0f0f; border-color: var(--accent); font-weight: 700; }
+    .btn-accent:hover:not(:disabled) { background: #65b8ff; }
+    .btn-ok { background: #16a34a; color: #fff; border-color: #16a34a; font-weight: 700; }
+    .btn-ok:hover:not(:disabled) { background: #15803d; }
+    .btn-danger { color: #fca5a5; border-color: rgba(239,68,68,0.35); background: rgba(239,68,68,0.1); }
+    .btn-danger:hover:not(:disabled) { background: rgba(239,68,68,0.2); }
+    .btn-sm { height: 28px; padding: 0 9px; font-size: 11.5px; border-radius: 7px; }
+    .help-btn {
+      margin-left: auto; height: 32px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface2); color: var(--muted);
+      font: 600 12px inherit; cursor: pointer;
+    }
+    .help-btn:hover { color: var(--text); border-color: #4a4a4a; }
+
+    .search-row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
+    .search-row input {
+      flex: 1; height: 36px; padding: 0 12px; border-radius: 9px;
+      background: #121212; border: 1px solid var(--border); color: var(--text);
+      font: inherit; font-size: 13px; outline: none;
+    }
+    .search-row input:focus { border-color: var(--accent); }
+
+    /* RANDOM PICK BANNER */
+    .random-banner {
+      margin-bottom: 14px; padding: 12px 14px; border-radius: 12px;
+      background: rgba(62,166,255,0.12); border: 1px solid rgba(62,166,255,0.38);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .random-banner strong { font-size: 15px; color: #fff; }
+    .random-banner small { display: block; font-size: 12px; color: #cbd5e1; }
+
+    /* SONG LIST */
+    .song-list { display: flex; flex-direction: column; gap: 8px; }
+    .song-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 10px;
+      background: #131313; border: 1px solid var(--border);
+      transition: border-color .15s, background .15s;
+      cursor: pointer;
+    }
+    .song-row:hover { border-color: #3a3a3a; background: #191919; }
+    .song-row.selected { border-color: rgba(62,166,255,0.55); background: rgba(62,166,255,0.07); }
+    .song-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+    .song-thumb {
+      width: 84px; height: 47px; border-radius: 6px; object-fit: cover;
+      background: #000; border: 1px solid var(--border); flex-shrink: 0; display: block;
+    }
+    .random-thumb {
+      width: 96px; height: 54px; border-radius: 8px; object-fit: cover;
+      background: #000; border: 1px solid rgba(255,255,255,0.18); flex-shrink: 0; display: block;
+    }
+    .song-main { flex: 1; min-width: 0; }
+    .song-title { font-size: 14px; font-weight: 700; color: var(--text); word-break: break-word; }
+    .song-meta { font-size: 11.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; align-items: center; }
+    .mini-tag {
+      padding: 1px 7px; border-radius: 999px; background: var(--surface2); color: #cbd5e1; font-size: 10.5px;
+    }
+    .key-badge {
+      font-family: Consolas, monospace; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 12.5px;
+      padding: 3px 8px; border-radius: 7px; background: rgba(62,166,255,0.14); color: var(--accent);
+      min-width: 40px; text-align: center; flex-shrink: 0;
+    }
+    .key-badge.zero {
+      background: transparent; color: var(--muted); font-weight: 500;
+    }
+    .song-actions { display: flex; gap: 5px; flex-wrap: wrap; flex-shrink: 0; }
+
+    /* POLL PANEL */
+    .poll-url-box { display: flex; gap: 6px; margin: 10px 0; }
+    .poll-url-box input {
+      flex: 1; height: 34px; padding: 0 10px; border-radius: 8px;
+      background: #111; border: 1px solid #333; color: var(--accent);
+      font: 500 12px Consolas, monospace; outline: none;
+    }
+    .poll-results { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .poll-bar-item {
+      background: #121212; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+    }
+    .poll-bar-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600;
+    }
+    .poll-bar-track {
+      margin-top: 6px; height: 8px; border-radius: 999px; background: #262626; overflow: hidden;
+    }
+    .poll-bar-fill {
+      height: 100%; background: linear-gradient(90deg, #3ea6ff, #60a5fa); border-radius: 999px;
+      transition: width .35s ease;
+    }
+    .poll-bar-item.rank1 .poll-bar-fill { background: linear-gradient(90deg, #22c55e, #4ade80); }
+    .status-note {
+      margin-top: 12px; padding: 9px 12px; border-radius: 8px;
+      background: #121212; border: 1px solid var(--border); font-size: 12px; color: var(--muted);
+    }
+
+    /* VIEWER CUSTOM THEME & BACKGROUND IMAGE */
+    body.has-custom-theme {
+      background-color: var(--v-bg, #0f0f0f);
+      background-image: var(--v-bg-grad, none);
+      background-attachment: fixed;
+      color: var(--v-text, #f1f1f1);
+    }
+    .viewer-bg-layer {
+      position: fixed; inset: 0; z-index: -2;
+      background-size: cover; background-position: center; background-repeat: no-repeat;
+    }
+    .viewer-bg-dim {
+      position: fixed; inset: 0; z-index: -1;
+      pointer-events: none;
+    }
+    body.has-custom-theme .viewer-hero,
+    body.has-custom-theme .vote-card,
+    body.has-custom-theme .song-row,
+    body.has-custom-theme .status-note {
+      background: var(--v-card-bg, rgba(24,24,24,0.85));
+      backdrop-filter: blur(10px);
+      border-color: var(--v-border, rgba(255,255,255,0.14));
+      color: var(--v-text, #f1f1f1);
+    }
+    body.has-custom-theme .song-title,
+    body.has-custom-theme .viewer-hero h1 { color: var(--v-text, #f1f1f1); }
+    body.has-custom-theme .viewer-badge {
+      background: var(--v-accent-soft, rgba(62,166,255,0.18));
+      color: var(--v-accent, #3ea6ff);
+    }
+    body.has-custom-theme .poll-bar-fill {
+      background: var(--v-bar-grad, var(--v-accent, #3ea6ff));
+    }
+    .theme-details {
+      margin-top: 14px; border: 1px solid #303642; border-radius: 12px;
+      background: #14171e; overflow: hidden;
+    }
+    .theme-details[open] { border-color: rgba(62,166,255,0.45); }
+    .theme-details summary {
+      cursor: pointer; padding: 12px 14px; font-size: 13px; font-weight: 700; color: var(--text);
+      list-style: none; display: flex; align-items: center; justify-content: space-between;
+      background: rgba(255,255,255,0.03); transition: background .15s;
+    }
+    .theme-details summary:hover { background: rgba(62,166,255,0.08); }
+    .theme-details summary::-webkit-details-marker { display: none; }
+    .theme-summary-right {
+      font-size: 11.5px; font-weight: 600; color: var(--accent);
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .theme-body {
+      padding: 14px; border-top: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .theme-step-label {
+      font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 6px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .theme-swatches {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 7px;
+    }
+    .swatch-btn {
+      padding: 7px 10px; border-radius: 10px; border: 1.5px solid var(--border);
+      background: var(--surface2); color: var(--text); font: 600 12px inherit;
+      cursor: pointer; display: flex; align-items: center; gap: 7px;
+      transition: border-color .15s, transform .12s;
+    }
+    .swatch-btn:hover { border-color: #64748b; transform: translateY(-1px); }
+    .swatch-btn.active { border-color: var(--accent); background: rgba(62,166,255,0.14); }
+    .swatch-pair {
+      width: 22px; height: 22px; border-radius: 6px; flex-shrink: 0;
+      border: 1px solid rgba(128,128,128,0.35); overflow: hidden;
+      display: grid; grid-template-columns: 1fr 1fr;
+    }
+    .theme-custom-colors {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px;
+    }
+    .color-row {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #101218; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px;
+      font-size: 12px; color: var(--muted);
+    }
+    .color-row input[type="color"] { width: 28px; height: 24px; border: 0; background: none; cursor: pointer; }
+    .bg-dropzone {
+      border: 1.5px dashed #3b4658; border-radius: 12px; padding: 14px;
+      background: #10131a; text-align: center; cursor: pointer;
+      transition: border-color .15s, background .15s;
+      display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
+    }
+    .bg-dropzone:hover, .bg-dropzone.drag { border-color: var(--accent); background: rgba(62,166,255,0.08); }
+    .bg-dropzone-text { text-align: left; }
+    .bg-dropzone-text strong { display: block; font-size: 13px; color: var(--text); }
+    .bg-dropzone-text span { font-size: 11.5px; color: var(--muted); }
+    .bg-controls-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 8px;
+    }
+    .theme-preview-box {
+      border-radius: 12px; overflow: hidden;
+      border: 1px solid var(--border); position: relative;
+      min-height: 124px; padding: 16px;
+      background-size: cover; background-position: center;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .theme-preview-dim { position: absolute; inset: 0; pointer-events: none; }
+    .theme-preview-card {
+      position: relative; z-index: 1; width: 100%; max-width: 380px;
+      border-radius: 12px; padding: 12px 16px; backdrop-filter: blur(8px);
+      border: 1px solid rgba(128,128,128,0.22);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+    }
+
+    /* VIEWER MODE */
+    .viewer-wrap { max-width: 720px; margin: 0 auto; }
+    .viewer-hero {
+      text-align: center; padding: 20px 16px 18px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px; margin-bottom: 16px;
+    }
+    .viewer-badge {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; background: rgba(62,166,255,0.16); color: var(--accent); margin-bottom: 8px;
+    }
+    .viewer-badge.closed { background: rgba(239,68,68,0.16); color: #fca5a5; }
+    .viewer-hero h1 { font-size: 22px; font-weight: 900; margin-bottom: 6px; }
+    .viewer-hero p { font-size: 13px; color: var(--muted); }
+    .vote-card {
+      position: relative; overflow: hidden;
+      width: 100%; text-align: left; cursor: pointer;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 16px; color: var(--text); font: inherit;
+      transition: border-color .15s, transform .12s, background .15s;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .vote-card:hover:not(:disabled) { border-color: var(--accent); background: #1e2430; transform: translateY(-1px); }
+    .vote-card.voted { border-color: var(--ok); background: rgba(34,197,94,0.10); }
+    .vote-card:disabled { cursor: default; }
+
+    /* INTERACTIVE SPOTLIGHT TOUR */
+    .tour-backdrop { position: fixed; inset: 0; z-index: 998; background: transparent; }
+    .tour-highlight {
+      position: fixed; z-index: 999; pointer-events: none;
+      border-radius: 10px; border: 2px solid var(--accent);
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.72), 0 0 24px rgba(62, 166, 255, 0.45);
+      transition: top .25s ease, left .25s ease, width .25s ease, height .25s ease;
+    }
+    .tour-popover {
+      position: fixed; z-index: 1001;
+      width: min(340px, calc(100vw - 24px));
+      background: #1b2230; border: 1px solid #355070; border-radius: 14px;
+      padding: 16px; color: var(--text);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+      transition: top .25s ease, left .25s ease;
+    }
+    .tour-step-tag {
+      display: inline-block; font-size: 11px; font-weight: 800;
+      color: var(--accent); background: rgba(62, 166, 255, 0.16);
+      padding: 2px 8px; border-radius: 999px; margin-bottom: 6px;
+    }
+    .tour-title { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+    .tour-body { font-size: 12.5px; color: #cbd5e1; line-height: 1.6; margin-bottom: 14px; }
+    .tour-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .tour-skip { background: none; border: 0; color: var(--muted); font: 500 12px inherit; cursor: pointer; }
+    .tour-skip:hover { color: var(--text); text-decoration: underline; }
+    .tour-nav { display: flex; gap: 6px; }
+    .tour-nav button { height: 32px; padding: 0 12px; border-radius: 8px; border: 0; font: 600 12px inherit; cursor: pointer; }
+    .tour-prev { background: var(--surface2); color: var(--text); }
+    .tour-next { background: var(--accent); color: #0f0f0f; font-weight: 700; }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 24px 20px; margin-top: 32px;
+      text-align: center; font-size: 12px; color: var(--muted);
+    }
+    footer a { color: var(--muted); text-decoration: none; margin: 0 10px; }
+    footer a:hover { color: var(--text); }
+
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+      header.topbar { padding: 0 14px; }
+      .nav-links { display: none; }
+    }
+  </style>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script src="/theme.js"></script>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7732194712555913" crossorigin="anonymous"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/repertoire">
+    <span class="brand-icon">♪</span>UtaDeck<small>by GigTix</small>
+  </a>
+  <nav class="nav-links">
+    <a href="/">GigTix トップ</a>
+    <a href="/keydeck">KeyDeck</a>
+    <a href="/repertoire" class="active">UtaDeck</a>
+    <a href="/lyrics-to-slides">LyricDeck</a>
+    <a href="/contact.html">お問い合わせ</a>
+  </nav>
+</header>
+
+<main>
+  <!-- ═══ EDITOR VIEW (配信者・編集者モード) ═══ -->
+  <div id="editorView">
+    <!-- スッキリした最小限アクションバー -->
+    <div class="action-bar">
+      <button type="button" class="btn btn-accent" id="toggleAddBtn">＋ 曲を追加</button>
+      <button type="button" class="btn" id="togglePollBtn">リクエスト・公開</button>
+      <button type="button" class="btn" id="randomPickBtn">ランダム</button>
+      <div class="menu-wrap">
+        <button type="button" class="btn" id="moreMenuBtn">メニュー ▾</button>
+        <div class="menu-dropdown hidden" id="moreMenuDropdown">
+          <button type="button" class="menu-item" id="importKdBtn">KeyDeckから取り込む</button>
+          <button type="button" class="menu-item" id="sendSelectedKdBtn">選択曲をKeyDeckへ</button>
+          <button type="button" class="menu-item" id="sendSelectedSlidesBtn">選択曲をLyricDeckへ</button>
+          <div class="menu-sep"></div>
+          <button type="button" class="menu-item" id="importRepBtn">ファイル読込（CSV / TXT / JSON）</button>
+          <button type="button" class="menu-item" id="exportRepBtn">バックアップ書き出し</button>
+        </div>
+        <input type="file" id="importRepFile" accept=".csv,.tsv,.txt,.json" class="hidden">
+      </div>
+      <button type="button" class="help-btn" id="openRepTourBtn">使い方</button>
+    </div>
+
+    <!-- ランダム選曲結果 -->
+    <div class="random-banner hidden" id="randomBanner">
+      <div>
+        <small>ランダム選曲</small>
+        <strong id="randomTitle"></strong>
+        <small id="randomMeta"></small>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-ok" id="randomPlayLink" href="/keydeck">KeyDeckで歌う</a>
+        <button type="button" class="btn" id="randomAgainBtn">もう一度</button>
+      </div>
+    </div>
+
+    <!-- 折りたたみ：持ち曲を追加・編集パネル -->
+    <section class="panel hidden" id="addSongPanel" style="margin-bottom:14px">
+      <div class="panel-h">
+        <h2 id="formHeading">曲を追加</h2>
+        <button type="button" class="btn btn-sm" id="closeAddPanelBtn">閉じる</button>
+      </div>
+      <form id="songForm" class="form-grid">
+        <div class="field">
+          <label for="fTitle">曲名 *</label>
+          <input type="text" id="fTitle" list="titleSuggestList" placeholder="曲名を入力（人気曲はサジェスト表示）" required maxlength="100" autocomplete="off">
+          <datalist id="titleSuggestList"></datalist>
+        </div>
+        <div class="field">
+          <label for="fArtist">アーティスト名（任意）</label>
+          <input type="text" id="fArtist" list="artistSuggestList" placeholder="アーティスト名を入力" maxlength="80" autocomplete="off">
+          <datalist id="artistSuggestList"></datalist>
+        </div>
+        <div class="field">
+          <label for="fKey">自分の歌いやすいキー</label>
+          <select id="fKey"></select>
+        </div>
+        <div class="field">
+          <label for="fOrigUrl">原曲（サムネ用）YouTube URL（任意）</label>
+          <input type="text" id="fOrigUrl" placeholder="サムネ表示用の原曲 YouTube URL">
+        </div>
+        <div class="field full">
+          <label for="fUrl">オケ（KeyDeck再生用）YouTube URL（任意）</label>
+          <input type="text" id="fUrl" placeholder="KeyDeck で再生するカラオケ音源の YouTube URL">
+        </div>
+        <div class="field full">
+          <label for="fTags">タグ・雰囲気（カンマ区切り・任意）</label>
+          <input type="text" id="fTags" placeholder="例：盛り上がる, アニソン, 定番">
+          <div class="tag-presets" id="tagPresets">
+            <button type="button" class="tag-chip" data-tag="定番">＋定番</button>
+            <button type="button" class="tag-chip" data-tag="盛り上がる">＋盛り上がる</button>
+            <button type="button" class="tag-chip" data-tag="バラード">＋バラード</button>
+            <button type="button" class="tag-chip" data-tag="アニソン">＋アニソン</button>
+            <button type="button" class="tag-chip" data-tag="ボカロ">＋ボカロ</button>
+            <button type="button" class="tag-chip" data-tag="高音">＋高音</button>
+          </div>
+        </div>
+        <div class="field full">
+          <label for="fMemo">メモ（歌い出し・注意点など・任意）</label>
+          <input type="text" id="fMemo" placeholder="メモ（任意）" maxlength="120">
+        </div>
+        <div class="field full" style="flex-direction:row;justify-content:flex-end;gap:8px;margin-top:4px">
+          <button type="button" class="btn hidden" id="cancelEditBtn">キャンセル</button>
+          <button type="submit" class="btn btn-accent" id="saveSongBtn">＋ 持ち曲に追加</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 折りたたみ：視聴者アンケート ＆ 公開パネル -->
+    <section class="panel hidden" id="pollPanel" style="margin-bottom:14px">
+      <div class="panel-h">
+        <h2>リクエスト・公開 URL</h2>
+        <button type="button" class="btn btn-sm" id="closePollPanelBtn">閉じる</button>
+      </div>
+      <div class="form-grid" style="grid-template-columns:1fr">
+        <div class="field">
+          <label for="pollTitle">タイトル</label>
+          <input type="text" id="pollTitle" value="リクエスト" maxlength="80">
+        </div>
+      </div>
+      <label class="toggle-row">
+        <span class="toggle-switch">
+          <input type="checkbox" id="pollShowVoteCount">
+          <span class="toggle-slider"></span>
+        </span>
+        <span>投票数を公表する</span>
+      </label>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <span style="font-size:12.5px;color:var(--muted)">選択中：<strong id="selectedCount" style="color:var(--accent)">0</strong> 曲</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn btn-sm" id="pick4PollBtn">ランダム4曲</button>
+          <button type="button" class="btn btn-sm btn-accent" id="createPollBtn">リクエストURL発行</button>
+          <button type="button" class="btn btn-sm" id="copyViewUrlBtn">閲覧URL発行</button>
+        </div>
+      </div>
+
+      <!-- 折りたたみ：公開ページのデザイン・背景イラスト設定 -->
+      <details class="theme-details" id="themeDetails">
+        <summary>
+          <span>デザイン・背景イラスト</span>
+          <span class="theme-summary-right" id="themeSummaryTag">ブルー ▾</span>
+        </summary>
+        <div class="theme-body">
+          <!-- 1. カラー選択 -->
+          <div>
+            <div class="theme-step-label">
+              <span>1. テーマカラーを選ぶ</span>
+              <button type="button" class="btn btn-sm" id="toggleCustomColorBtn" style="height:24px;font-size:11px">色を細かく調整</button>
+            </div>
+            <div class="theme-swatches" id="themeSwatches">
+              <button type="button" class="swatch-btn" data-p="blue"><span class="swatch-pair"><span style="background:#eef6ff"></span><span style="background:#2563eb"></span></span>ブルー</button>
+              <button type="button" class="swatch-btn" data-p="pink"><span class="swatch-pair"><span style="background:#fff1f5"></span><span style="background:#e11d74"></span></span>ピンク</button>
+              <button type="button" class="swatch-btn" data-p="mint"><span class="swatch-pair"><span style="background:#ecfdf5"></span><span style="background:#059669"></span></span>ミント</button>
+              <button type="button" class="swatch-btn" data-p="orange"><span class="swatch-pair"><span style="background:#fff7ed"></span><span style="background:#ea580c"></span></span>オレンジ</button>
+              <button type="button" class="swatch-btn" data-p="purple"><span class="swatch-pair"><span style="background:#f5f3ff"></span><span style="background:#7c3aed"></span></span>パープル</button>
+              <button type="button" class="swatch-btn" data-p="red"><span class="swatch-pair"><span style="background:#181214"></span><span style="background:#dc2626"></span></span>レッド</button>
+              <button type="button" class="swatch-btn" data-p="white"><span class="swatch-pair"><span style="background:#f8fafc"></span><span style="background:#18181b"></span></span>ホワイト</button>
+              <button type="button" class="swatch-btn" data-p="black"><span class="swatch-pair"><span style="background:#0f1117"></span><span style="background:#38bdf8"></span></span>ブラック</button>
+            </div>
+            <div class="theme-custom-colors hidden" id="customColorsWrap">
+              <div class="color-row"><span>メイン色</span><input type="color" id="thAccent" value="#2563eb"></div>
+              <div class="color-row"><span>背景色</span><input type="color" id="thBg" value="#eef6ff"></div>
+              <div class="color-row"><span>文字色</span><input type="color" id="thText" value="#0f172a"></div>
+            </div>
+          </div>
+
+          <!-- 2. 背景イラスト -->
+          <div>
+            <div class="theme-step-label"><span>2. 背景イラストを設定（任意）</span></div>
+            <div class="bg-dropzone" id="bgDropzone">
+              <span style="font-size:24px">🖼</span>
+              <div class="bg-dropzone-text">
+                <strong id="bgDropTitle">背景イラストをドラッグ＆ドロップ、またはクリックして選択</strong>
+                <span>PNG / JPEG / WebP 対応（自動で軽量化されます）</span>
+              </div>
+              <input type="file" id="bgFileInput" accept="image/png,image/jpeg,image/webp" class="hidden">
+            </div>
+            <div class="bg-controls-row hidden" id="bgControlsRow">
+              <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px">
+                すりガラスぼかし <input type="range" id="thBgBlur" min="0" max="24" value="4" style="width:120px;accent-color:var(--accent)">
+                <span id="thBgBlurVal" style="font-family:Consolas,monospace;min-width:30px">4px</span>
+              </label>
+              <button type="button" class="btn btn-sm btn-danger" id="clearBgBtn">イラストを解除</button>
+            </div>
+          </div>
+
+          <!-- 3. ライブプレビュー -->
+          <div>
+            <div class="theme-step-label"><span>3. 視聴者画面の仕上がりプレビュー</span></div>
+            <div class="theme-preview-box" id="themePreviewBox">
+              <div class="theme-preview-dim" id="themePreviewDim"></div>
+              <div class="theme-preview-card" id="themePreviewCard">
+                <div>
+                  <div style="font-size:10px;font-weight:800;letter-spacing:1px" id="themePreviewBadge">視聴者ページ</div>
+                  <div style="font-size:14px;font-weight:700">サンプル曲タイトル</div>
+                  <div style="font-size:11px;opacity:.75">アーティスト名</div>
+                </div>
+                <span id="themePreviewPill" style="padding:5px 11px;border-radius:999px;font-size:11px;font-weight:700">🗳 投票する</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <div id="listUrlBox" class="hidden" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+        <div style="font-size:12.5px;font-weight:700;margin-bottom:4px">🔗 持ち曲閲覧用 URL（カスタムデザイン反映）</div>
+        <div class="poll-url-box">
+          <input type="text" id="listUrlInput" readonly>
+          <button type="button" class="btn btn-sm btn-accent" id="copyListUrlBtn">コピー</button>
+          <a class="btn btn-sm" id="openListPreviewBtn" href="#" target="_blank" rel="noopener">👁 開く</a>
+        </div>
+      </div>
+
+      <div id="activePollBox" class="hidden" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <strong style="font-size:13px">発行中のアンケート</strong>
+          <span id="pollTotalBadge" style="font-size:12px;color:var(--ok);font-weight:700">0 票</span>
+        </div>
+        <div class="poll-url-box">
+          <input type="text" id="pollUrlInput" readonly>
+          <button type="button" class="btn btn-sm btn-accent" id="copyPollUrlBtn">コピー</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+          <a class="btn btn-sm" id="openPollPreviewBtn" href="#" target="_blank" rel="noopener">👁 視聴者画面を開く</a>
+          <button type="button" class="btn btn-sm" id="refreshPollBtn">🔄 更新</button>
+          <button type="button" class="btn btn-sm" id="toggleClosePollBtn">締切にする</button>
+          <button type="button" class="btn btn-sm btn-danger" id="resetPollBtn">票リセット</button>
+          <button type="button" class="btn btn-sm" id="dismissPollBtn" title="この画面からアンケート表示を片付ける">表示を消す</button>
+        </div>
+        <div class="poll-results" id="adminPollResults"></div>
+      </div>
+    </section>
+
+    <!-- メイン：持ち曲リスト -->
+    <section class="panel" id="repListPanel">
+      <div class="panel-h">
+        <h2>持ち曲（<span id="repCount">0</span>）</h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn btn-sm" id="selectAllBtn">全選択</button>
+          <button type="button" class="btn btn-sm" id="clearSelBtn">解除</button>
+        </div>
+      </div>
+
+      <div class="search-row">
+        <input type="text" id="repSearch" placeholder="曲名・アーティスト・タグで検索">
+      </div>
+      <div class="tag-presets" id="filterTags" style="margin-bottom:12px"></div>
+
+      <div class="song-list" id="repList"></div>
+    </section>
+  </div>
+
+  <!-- ═══ VIEWER VIEW (視聴者用アンケート / 持ち曲閲覧モード) ═══ -->
+  <div id="viewerBgLayer" class="viewer-bg-layer hidden"></div>
+  <div id="viewerBgDim" class="viewer-bg-dim hidden"></div>
+  <div id="viewerView" class="viewer-wrap hidden">
+    <div class="viewer-hero">
+      <div class="viewer-badge" id="viewerBadge">歌ってほしい曲アンケート</div>
+      <h1 id="viewerTitle">読み込み中…</h1>
+      <p id="viewerSub"></p>
+    </div>
+
+    <div id="viewerSearchWrap" class="search-row hidden">
+      <input type="text" id="viewerSearch" placeholder="🔍 曲名・アーティストで探す">
+    </div>
+
+    <div id="viewerSongList" class="song-list"></div>
+    <div class="status-note" id="viewerStatus" style="margin-top:14px"></div>
+
+    <div style="text-align:center;margin-top:20px">
+      <a class="btn" href="/repertoire">自分の持ち曲リストを作る（無料）</a>
+    </div>
+  </div>
+</main>
+
+<div class="toast-bar" id="toastBar" role="status" aria-live="polite"></div>
+
+<!-- インタラクティブ スポットライトツアー -->
+<div class="tour-backdrop hidden" id="tourBackdrop"></div>
+<div class="tour-highlight hidden" id="tourHighlight"></div>
+<div class="tour-popover hidden" id="tourPopover" role="dialog" aria-live="polite">
+  <div class="tour-step-tag" id="tourStepTag">STEP 1 / 4</div>
+  <div class="tour-title" id="tourTitle"></div>
+  <div class="tour-body" id="tourBody"></div>
+  <div class="tour-foot">
+    <button type="button" class="tour-skip" id="tourSkipBtn">スキップ</button>
+    <div class="tour-nav">
+      <button type="button" class="tour-prev hidden" id="tourPrevBtn">← 戻る</button>
+      <button type="button" class="tour-next" id="tourNextBtn">次へ →</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div>© 2026 GigTix. All rights reserved.</div>
+  <div style="margin-top:8px">
+    <a href="/">トップ</a>
+    <a href="/keydeck">KeyDeck</a>
+    <a href="/lyrics-to-slides">LyricDeck</a>
+    <a href="/privacy.html">プライバシーポリシー</a>
+    <a href="/contact.html">お問い合わせ</a>
+  </div>
+</footer>
+<script src="./app.js"></script>
+</body>
+</html>

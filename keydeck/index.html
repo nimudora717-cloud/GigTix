@@ -25,6 +25,12 @@
       --ok: #22c55e;
     }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { color-scheme: dark; }
+    * { scrollbar-width: thin; scrollbar-color: #333 transparent; }
+    *::-webkit-scrollbar { width: 8px; height: 8px; }
+    *::-webkit-scrollbar-track { background: transparent; }
+    *::-webkit-scrollbar-thumb { background: #303030; border-radius: 999px; }
+    *::-webkit-scrollbar-thumb:hover { background: #484848; }
     body {
       font-family: 'Roboto', 'Noto Sans JP', sans-serif;
       background: var(--bg);
@@ -84,7 +90,7 @@
       display: flex; align-items: center; justify-content: space-between;
       font-size: 12.5px; color: var(--muted); margin-bottom: 6px;
     }
-    .mini-head strong { color: var(--text); font-family: Consolas, monospace; }
+    .mini-head strong { color: var(--text); font-family: Consolas, monospace; font-variant-numeric: tabular-nums; }
     .speed-presets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
     .speed-presets button, .ab-row button {
       padding: 6px 4px; border-radius: 6px; border: 1px solid var(--border);
@@ -202,14 +208,53 @@
     }
     .url-bar input:focus { border-color: var(--accent); }
     .btn {
+      position: relative; overflow: hidden;
       height: 40px; padding: 0 16px; border-radius: 20px; border: 0;
       background: var(--surface2); color: var(--text);
       font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      white-space: nowrap;
+      white-space: nowrap; transition: background .15s, transform .1s ease;
     }
     .btn:hover:not(:disabled) { background: var(--surface3); }
+    .btn:active:not(:disabled), .key-step:active:not(:disabled), .presets button:active { transform: scale(0.95); }
     .btn:disabled { opacity: .4; cursor: default; }
+    .toast-bar {
+      position: fixed; top: 68px; left: 50%; z-index: 1200;
+      transform: translate(-50%, -18px); opacity: 0; pointer-events: none;
+      padding: 9px 18px; border-radius: 999px;
+      background: rgba(20, 24, 34, 0.94); border: 1px solid rgba(62,166,255,0.45);
+      color: #f8fafc; font-size: 13px; font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.5); backdrop-filter: blur(10px);
+      transition: transform .22s cubic-bezier(.2,.8,.2,1), opacity .22s ease;
+      max-width: calc(100vw - 32px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .toast-bar.show { transform: translate(-50%, 0); opacity: 1; }
+    .ripple-wave {
+      position: absolute; border-radius: 50%; pointer-events: none;
+      background: rgba(255,255,255,0.28); transform: scale(0);
+      animation: rippleAnim .5s ease-out forwards;
+    }
+    @keyframes rippleAnim { to { transform: scale(2.8); opacity: 0; } }
+    .burst-dot {
+      position: fixed; width: 7px; height: 7px; border-radius: 50%; pointer-events: none; z-index: 1300;
+      animation: burstAnim .62s cubic-bezier(.15,.85,.35,1) forwards;
+    }
+    @keyframes burstAnim {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+    }
+    .sr-skeleton {
+      height: 156px; border-radius: 10px; border: 1px solid var(--border);
+      background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.11) 50%, rgba(255,255,255,0.04) 75%);
+      background-size: 200% 100%; animation: shimmerAnim 1.2s infinite linear;
+    }
+    @keyframes shimmerAnim { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .input-shake { animation: shakeAnim .36s ease; border-color: #ef4444 !important; }
     .btn-primary { background: var(--text); color: #0f0f0f; font-weight: 700; }
     .btn-primary:hover:not(:disabled) { background: #d9d9d9; }
     .btn-live { background: #dc2626; color: #fff; font-weight: 700; }
@@ -265,11 +310,24 @@
     .set-item {
       display: flex; align-items: center; gap: 8px; padding: 8px 12px;
       background: var(--surface); border: 1px solid var(--border); border-radius: 8px; font-size: 13px;
+      cursor: pointer; transition: border-color .15s, background .15s;
     }
+    .set-item.row-collapsing {
+      opacity: 0; transform: translateX(-8px); max-height: 0;
+      padding-top: 0; padding-bottom: 0; margin: 0; border-width: 0; overflow: hidden;
+      transition: all .2s ease;
+    }
+    @keyframes confirmPulse {
+      0%   { transform: scale(1); }
+      45%  { transform: scale(1.24); color: var(--accent); }
+      100% { transform: scale(1); }
+    }
+    .pulse-confirm { display: inline-block; animation: confirmPulse .34s ease; }
+    .set-item:hover { border-color: #3f3f3f; background: #1e1e1e; }
     .set-item.playing { border-color: var(--accent); background: rgba(62,166,255,0.08); }
-    .set-item .title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-    .set-item .title:hover { color: var(--accent); }
-    .set-key { font-family: Consolas, monospace; font-weight: 700; color: var(--text); min-width: 32px; text-align: right; }
+    .set-item .title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .set-key { font-family: Consolas, monospace; font-weight: 700; color: var(--accent); min-width: 32px; text-align: right; }
+    .set-key.zero { color: var(--muted); font-weight: 500; }
     .set-act {
       background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
       border-radius: 6px; padding: 2px 7px; font-size: 11px; cursor: pointer;
@@ -327,7 +385,7 @@
     }
     .key-step:hover:not(:disabled) { background: var(--surface3); }
     .key-step:disabled { opacity: .3; cursor: default; }
-    #keyOut { font: 700 44px Consolas, monospace; color: var(--text); min-width: 96px; text-align: center; }
+    #keyOut { font: 700 44px Consolas, monospace; font-variant-numeric: tabular-nums; color: var(--text); min-width: 96px; text-align: center; }
 
     .presets { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
     .presets button {
@@ -366,6 +424,17 @@
     .ext-note a { color: var(--accent); text-decoration: none; font-weight: 500; }
     .ext-note a:hover { text-decoration: underline; }
     .ext-note.ready { background: rgba(34,197,94,0.10); border-color: rgba(34,197,94,0.32); color: #bbf7d0; }
+    .ext-update-banner {
+      margin-bottom: 14px; padding: 10px 14px; border-radius: 10px;
+      background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.4);
+      font-size: 12.5px; color: #fef3c7; line-height: 1.55;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .ext-update-banner a {
+      padding: 5px 12px; border-radius: 999px; background: #f59e0b; color: #0f0f0f;
+      font-weight: 700; font-size: 12px; text-decoration: none; white-space: nowrap;
+    }
+    .ext-update-banner a:hover { background: #fbbf24; }
 
     /* ONBOARDING & GUIDE */
     .guide-section { margin-top: 28px; }
@@ -461,6 +530,8 @@
       header.topbar { padding: 0 14px; }
     }
   </style>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script src="/theme.js"></script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7732194712555913" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -470,13 +541,19 @@
   </a>
   <nav class="nav-links">
     <a href="/">GigTix トップ</a>
-    <a href="/lyrics-to-slides">歌詞スライド</a>
     <a href="/keydeck" class="active">KeyDeck</a>
+    <a href="/repertoire">UtaDeck</a>
+    <a href="/lyrics-to-slides">LyricDeck</a>
     <a href="/contact.html">お問い合わせ</a>
   </nav>
 </header>
 
 <main>
+  <div class="ext-update-banner hidden" id="extUpdateBanner">
+    <div>🔔 <strong>KeyDeck 拡張機能の新しいバージョン（v0.13.2）があります。</strong>手動導入版は自動更新されないため、最新版 ZIP をダウンロードして入れ直してください。</div>
+    <a href="./KeyDeck-v0.13.2.zip" download="KeyDeck-v0.13.2.zip">⬇ 最新版をダウンロード</a>
+  </div>
+
   <div class="mobile-notice">
     <div>📱 <strong>スマホ・タブレットをご利用の方へ：</strong>YouTube のキー変更には <strong>PC 版 Chrome 拡張機能</strong> が必要です。スマホでは手元の音源を使う「ローカル音源」モードをご利用ください。</div>
     <button type="button" id="mobileLocalJump">ローカル音源へ切替</button>
@@ -508,17 +585,18 @@
         </div>
 
         <div class="section-h">
-          <span>セットリスト（曲ごとのキー記憶）</span>
+          <span>セットリスト</span>
           <div class="setlist-tools">
-            <button type="button" class="tool-chip accent" id="shareSetlistBtn">🔗 URL共有</button>
-            <button type="button" class="tool-chip" id="exportSetlistBtn">📤 書き出し</button>
-            <button type="button" class="tool-chip" id="importSetlistBtn">📥 読込</button>
-            <a class="tool-chip" href="/lyrics-to-slides?from=keydeck" id="sendToSlidesBtn">🎤 歌詞スライドへ</a>
+            <button type="button" class="tool-chip accent" id="shareSetlistBtn">URL共有</button>
+            <button type="button" class="tool-chip" id="exportSetlistBtn">書き出し</button>
+            <button type="button" class="tool-chip" id="importSetlistBtn">読込</button>
+            <a class="tool-chip" href="/repertoire">UtaDeck</a>
+            <a class="tool-chip" href="/lyrics-to-slides?from=keydeck" id="sendToSlidesBtn">LyricDeck</a>
             <input type="file" id="importSetlistFile" accept=".json,.txt" class="hidden">
           </div>
         </div>
         <div class="setlist-search-row">
-          <input type="text" id="setlistSearch" placeholder="🔍 セトリ内を検索（曲名で絞り込み）">
+          <input type="text" id="setlistSearch" placeholder="セトリ内を検索">
           <span class="setlist-count" id="setlistCount">0曲</span>
         </div>
         <div class="setlist" id="setlist"></div>
@@ -563,7 +641,7 @@
         <strong>YouTube のキー変更には KeyDeck 拡張機能が必要です</strong><br>
         先行版 ZIP を導入し、ブラウザ右上の KeyDeck アイコンから「開始」を押すと自動連携します。
         <div class="ext-note-actions">
-          <a class="ext-dl-inline" href="./KeyDeck-v0.13.1.zip" download="KeyDeck-v0.13.1.zip">⬇ 拡張機能をダウンロード（無料）</a>
+          <a class="ext-dl-inline" href="./KeyDeck-v0.13.2.zip" download="KeyDeck-v0.13.2.zip">⬇ 拡張機能をダウンロード（無料）</a>
           <a href="#howToUse">30秒導入手順を見る ↓</a>
         </div>
       </div>
@@ -663,11 +741,11 @@
       <div class="guide-card recommended">
         <span class="guide-badge">YouTube カラオケ（メイン・先行版無料配布中）</span>
         <h3>KeyDeck 拡張機能でキー変更する（約30秒で導入）</h3>
-        <p class="guide-desc">Chrome 拡張機能を使うことで、共有ダイアログなしで YouTube のカラオケ伴奏を高音質にキー変更＆出力先切替できます。現在 Chrome ウェブストア公開準備中のため、先行版（v0.13.1）を無料で直接配布しています。</p>
+        <p class="guide-desc">Chrome 拡張機能を使うことで、共有ダイアログなしで YouTube のカラオケ伴奏を高音質にキー変更＆出力先切替できます。現在 Chrome ウェブストア公開準備中のため、先行版（v0.13.2）を無料で直接配布しています。</p>
         <ol class="steps" id="extInstallSteps">
           <li>
             <span class="step-num">1</span>
-            <div>下のボタンから <strong>KeyDeck-v0.13.1.zip</strong> をダウンロードして解凍（右クリック →「すべて展開」）</div>
+            <div>下のボタンから <strong>KeyDeck-v0.13.2.zip</strong> をダウンロードして解凍（右クリック →「すべて展開」）</div>
           </li>
           <li>
             <span class="step-num">2</span>
@@ -687,8 +765,8 @@
           </li>
         </ol>
         <div class="guide-actions">
-          <a class="btn btn-accent" id="storeLinkBtn" href="./KeyDeck-v0.13.1.zip" download="KeyDeck-v0.13.1.zip">⬇ KeyDeck 拡張機能をダウンロード（v0.13.1 / 無料）</a>
-          <span style="font-size:11.5px;color:var(--muted)" id="storeSubNote">Chrome / Edge / Brave 対応 • ストア公開後は1クリック導入に対応予定</span>
+          <a class="btn btn-accent" id="storeLinkBtn" href="./KeyDeck-v0.13.2.zip" download="KeyDeck-v0.13.2.zip">⬇ KeyDeck 拡張機能をダウンロード（v0.13.2 / 無料）</a>
+          <span style="font-size:11.5px;color:var(--muted)" id="storeSubNote">Chrome / Edge / Brave 対応 • 先行版は手動更新（新バージョン公開時に画面上部でお知らせします）</span>
         </div>
       </div>
 
@@ -718,7 +796,7 @@
 
     <div class="guide-safe">
       <strong>プライバシーについて：</strong>
-      音声のキー変更処理はすべてお使いのパソコンのブラウザ内（オフラインDSP）で完結します。音声の録音やサーバーへの送信、個人情報の収集は一切行いません。
+      音声のキー変更処理はすべてお使いのブラウザ内（オフラインDSP）で完結し、音声の録音やサーバーへの送信は一切行いません。なお、Web サイト上では広告配信（Google AdSense 等）やアクセス解析のために Cookie 等を使用する場合があります。詳しくは<a href="/privacy.html" style="color:var(--accent)">プライバシーポリシー</a>をご確認ください。
     </div>
     <div class="rights-box">
       <strong>配信・著作権に関するご注意：</strong>
@@ -756,11 +834,14 @@
   <div>© 2026 GigTix. All rights reserved.</div>
   <div style="margin-top:8px">
     <a href="/">トップ</a>
-    <a href="/lyrics-to-slides">歌詞スライド変換</a>
+    <a href="/repertoire">UtaDeck</a>
+    <a href="/lyrics-to-slides">LyricDeck</a>
     <a href="/privacy.html">プライバシーポリシー</a>
     <a href="/contact.html">お問い合わせ</a>
   </div>
 </footer>
+
+<div class="toast-bar" id="toastBar" role="status" aria-live="polite"></div>
 
 <!-- インタラクティブ スポットライトツアー -->
 <div class="tour-backdrop hidden" id="tourBackdrop"></div>
